@@ -762,6 +762,9 @@ def main(argv=None):
     ap.add_argument("--no-title-page", action="store_true", help="skip the title page (e.g. a reference list only)")
     ap.add_argument("--no-toc", action="store_true", help="skip the table of contents")
     args = ap.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")  # Hebrew file names on Windows consoles
 
     src = Path(args.input)
     meta, body = split_front_matter(src.read_text(encoding="utf-8"))

@@ -79,6 +79,10 @@ def heading_level(par) -> int:
     return 0
 
 
+SECTION_LABELS = {"רשימת מקורות", "מקורות", "ביבליוגרפיה", "References", "Reference", "Bibliography",
+                  "תקציר", "Abstract"}
+
+
 def to_markdown(doc) -> str:
     lines = []
     for block in iter_block_items(doc):
@@ -95,7 +99,9 @@ def to_markdown(doc) -> str:
         if not text:
             continue
         lvl = heading_level(block)
-        if lvl:
+        if text.rstrip(":.").strip() in SECTION_LABELS:
+            lines.append("# " + text.rstrip(":.").strip())
+        elif lvl:
             lines.append("#" * lvl + " " + text)
         else:
             pf = block.paragraph_format

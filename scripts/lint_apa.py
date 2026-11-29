@@ -254,11 +254,13 @@ def lint(path: Path, profile_ref: str | None, lang: str | None):
         for rule, sev, rx, msg in rules:
             for m in rx.finditer(plain):
                 add(ln, sev, rule, f"{msg}  →  “{m.group(0).strip()}”")
-        for q in re.finditer(r"[\"“”״]([^\"“”״]{20,})[\"“”״]", plain):
+        # gershayim inside Hebrew abbreviations (עו"ס, ד"ר) are not quotation marks
+        quoted = re.sub(r"(?<=[א-ת])[\"״](?=[א-ת])", "״", text)
+        for q in re.finditer(r"[\"“”]([^\"“”]+)[\"“”]", quoted):
             if len(q.group(1).split()) >= 40 and not text.lstrip().startswith(">"):
                 add(ln, "major", "LONG_QUOTE_INLINE", "quotation of 40+ words must be a block quote (> ...), without quotation marks")
-        for q in re.finditer(r"[\"“”]([^\"“”]{3,})[\"“”]\s*\(([^)]*)\)", plain):
-            if not re.search(r"\b(?:p|pp|para)\.|עמ'|פסקה", q.group(2)):
+        for q in re.finditer(r"[\"“”]([^\"“”]{3,})[\"“”]\s*\(([^)]*)\)", quoted):
+            if YEAR_RE.search(q.group(2)) and not re.search(r"\b(?:p|pp|para)\.|עמ'|פסקה", q.group(2)):
                 add(ln, "major", "QUOTE_WITHOUT_PAGE", "direct quotation needs a page number: (Author, Year, p. X) / (מחבר, שנה, עמ' X)")
 
     # --- references ---------------------------------------------------------------
@@ -310,7 +312,12 @@ def lint(path: Path, profile_ref: str | None, lang: str | None):
             used.update(h[0] for h in loose)
             add(ln, "major", "CITE_YEAR_SUFFIX", f"{a}, {y}: reference list has {loose[0][2]}; make the year suffix match")
         else:
-            add(ln, "critical", "CITE_NOT_IN_REFERENCES", f"\"{a}, {y}\" has no matching reference entry  →  {ctx.strip()}")
+            hint = ""
+            if HEB.search(a) and any(not HEB.search(k[1]) and norm_year(k[2]) == norm_year(y) for k in ref_keys):
+                hint = ("  [a transliterated foreign author needs the original in parentheses, "
+                        "e.g. קורי וקורי (Corey & Corey, 1998)]")
+            add(ln, "critical", "CITE_NOT_IN_REFERENCES",
+                f"\"{a}, {y}\" has no matching reference entry  →  {ctx.strip()}{hint}")
     for ln, surname, year in ref_keys:
         if ln not in used:
             add(ln, "critical", "REF_NOT_CITED", f"\"{surname} ({year})\" is never cited in the text")
