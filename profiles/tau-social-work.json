@@ -1,0 +1,75 @@
+{
+  "id": "tau-social-work",
+  "label": "Tel Aviv University, Bob Shapell School of Social Work: APA 7 guide (updated 30.10.2025)",
+  "rules": "profiles/tau-social-work.md",
+  "page_size": "A4",
+  "margins_cm": 2.54,
+  "fonts": {
+    "he": { "name": "David", "size": 12 },
+    "en": { "name": "Times New Roman", "size": 12 }
+  },
+  "line_spacing": 2.0,
+  "first_line_indent_cm": 1.27,
+  "hanging_indent_cm": 1.27,
+  "block_quote_indent_cm": 1.27,
+  "table_line_spacing": 1.0,
+  "page_numbers": { "show": true, "on_title_page": true },
+  "running_head": { "required": false, "case": "as-is" },
+  "title_page": "tau",
+  "toc": true,
+  "repeat_title_on_first_body_page": false,
+  "introduction_heading": true,
+  "sort_references": true,
+  "hebrew_references_first": true,
+  "defaults": {
+    "he": {
+      "institution": "אוניברסיטת תל אביב",
+      "department": "בית הספר לעבודה סוציאלית ע\"ש בוב שאפל"
+    },
+    "en": {
+      "institution": "Tel Aviv University",
+      "department": "Bob Shapell School of Social Work"
+    }
+  },
+  "labels": {
+    "he": {
+      "toc": "תוכן עניינים",
+      "toc_placeholder": "יש לעדכן את תוכן העניינים (F9)",
+      "abstract": ["תקציר"],
+      "keywords": "מילות מפתח:",
+      "references": ["רשימת מקורות", "מקורות", "ביבליוגרפיה"],
+      "appendix": ["נספח", "נספחים"],
+      "table": "טבלה",
+      "figure": "איור",
+      "note": "הערה.",
+      "submitted_to": "מוגש לידי:",
+      "submitted_by": "מוגש על ידי:"
+    },
+    "en": {
+      "toc": "Table of Contents",
+      "toc_placeholder": "Update this field (F9)",
+      "abstract": ["Abstract"],
+      "keywords": "Keywords:",
+      "references": ["References", "Reference"],
+      "appendix": ["Appendix", "Appendices"],
+      "table": "Table",
+      "figure": "Figure",
+      "note": "Note.",
+      "submitted_to": "Submitted to:",
+      "submitted_by": "Submitted by:"
+    }
+  },
+  "citation": {
+    "he_et_al": "ושות'",
+    "he_et_al_wrong": ["ואחרים", "ועמיתיו", "et al"],
+    "he_and": "ו",
+    "he_page": "עמ'",
+    "he_in_press": "בדפוס",
+    "he_no_date": "ללא תאריך",
+    "he_same_year_suffix": "1977 א'",
+    "he_editor": ["עורך", "עורכים", "עורכת"],
+    "issue_number": "always",
+    "doi_format": "https://doi.org/",
+    "publisher_location": false
+  }
+}

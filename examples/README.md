@@ -1,0 +1,20 @@
+# Examples
+
+| File | What it shows |
+|---|---|
+| `sample-he.md` → `sample-he.docx` | Hebrew paper, TAU profile: title page, table of contents, all 5 heading levels, mixed Hebrew/English citations, statistics, block quote, APA table, unsorted reference list that the builder sorts. |
+| `sample-en.md` → `sample-en.docx` | English paper, `apa7-student` profile: APA title page, abstract with keywords, repeated title, table. |
+| `errors-he.md` | A deliberately broken Hebrew draft. Run `python ../scripts/lint_apa.py errors-he.md` to see the checker's findings. |
+
+The sources in these samples are for illustration only. Several Hebrew entries are invented, and
+none were checked against the publications. Don't cite them.
+
+Rebuild:
+
+```bash
+python ../scripts/build_docx.py sample-he.md
+python ../scripts/build_docx.py sample-en.md
+```
+
+Open the `.docx` and accept Word's prompt to update fields, so the table of contents fills in. On Windows,
+`../scripts/update_fields.ps1 -Docx sample-he.docx` does it for you.
