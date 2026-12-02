@@ -36,10 +36,16 @@ import re
 import sys
 from pathlib import Path
 
+from collections import defaultdict
+from datetime import datetime, timezone
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import review_markup as rm  # noqa: E402
+
 try:
     from docx import Document
     from docx.enum.section import WD_ORIENT  # noqa: F401  (import check)
-    from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT
+    from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_COLOR_INDEX, WD_TAB_ALIGNMENT
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
     from docx.shared import Cm, Pt, RGBColor
@@ -192,7 +198,8 @@ def parse_inline(text: str) -> list[tuple[str, bool, bool]]:
 
 
 def strip_markup(text: str) -> str:
-    return "".join(t for t, _, _ in parse_inline(text))
+    """Plain text of the corrected version: review marks accepted, emphasis removed."""
+    return "".join(t for t, _, _ in parse_inline(rm.resolve(text, "accept")))
 
 
 def first_strong_is_hebrew(text: str) -> bool:
@@ -326,7 +333,13 @@ def set_cell_borders(cell, **edges):
 # Builder
 # --------------------------------------------------------------------------
 class Builder:
-    def __init__(self, profile: dict, lang: str, meta: dict, base_dir: Path, sort_refs: bool):
+    def __init__(self, profile: dict, lang: str, meta: dict, base_dir: Path, sort_refs: bool,
+                 changes: str = "accept"):
+        self.changes = changes  # track | color | accept | reject
+        self.review_items: list[tuple[str, str]] = []  # (category, severity) per change
+        self.rev_id = 1000
+        self.date = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        self.anchor_par = None  # paragraph that carries the review summary comment
         self.p = profile
         self.lang = lang
         self.meta = meta
@@ -418,21 +431,172 @@ class Builder:
 
     # ---- paragraph primitives -----------------------------------------
     def _runs(self, par, text: str, rtl_par: bool, bold=None, italic=None):
+        if self.changes in ("track", "color") and rm.has_marks(text):
+            self._review_runs(par, text, rtl_par, bold, italic)
+            return
+        mode = "reject" if self.changes == "reject" else "accept"
+        self._plain_runs(par, rm.resolve(text, mode), rtl_par, bold, italic)
+
+    def _plain_runs(self, par, text: str, rtl_par: bool, bold=None, italic=None):
         for t, b, it, rtl in segments(text, rtl_par):
-            r = par.add_run(t)
-            bb = b if bold is None else (bold or b)
-            ii = it if italic is None else (italic or it)
-            if bb:
-                r.bold = True; r.font.cs_bold = True
-            if ii:
-                r.italic = True; r.font.cs_italic = True
-            if rtl:
-                r.font.rtl = True
+            self._mk_run(par, t, b, it, rtl, bold, italic)
+
+    def _mk_run(self, par, t, b, it, rtl, bold=None, italic=None, color=None, strike=False):
+        r = par.add_run(t)
+        bb = b if bold is None else (bold or b)
+        ii = it if italic is None else (italic or it)
+        if bb:
+            r.bold = True; r.font.cs_bold = True
+        if ii:
+            r.italic = True; r.font.cs_italic = True
+        if rtl:
+            r.font.rtl = True
+        if color:
+            r.font.color.rgb = RGBColor.from_string(color)
+        if strike:
+            r.font.strike = True
+        return r
+
+    # ---- review mode: tracked changes / colored markup + comments ---------
+    def _comment(self, lines: list[str], author: str) -> int:
+        c = self.doc.comments.add_comment(text="", author=author, initials="APA")
+        for i, line in enumerate(lines):
+            p = c.paragraphs[0] if i == 0 and c.paragraphs else c.add_paragraph()
+            rtl = self.rtl_doc and bool(HEB.search(line))
+            set_bidi(p, rtl)
+            self._plain_runs(p, line, rtl, bold=True if i == 0 else None)
+        return c.comment_id
+
+    @staticmethod
+    def _range_start(par, cid: int):
+        el = OxmlElement("w:commentRangeStart"); el.set(qn("w:id"), str(cid))
+        par._p.append(el)
+
+    @staticmethod
+    def _range_end(par, cid: int):
+        el = OxmlElement("w:commentRangeEnd"); el.set(qn("w:id"), str(cid))
+        par._p.append(el)
+        ref = OxmlElement("w:commentReference"); ref.set(qn("w:id"), str(cid))
+        par.add_run()._r.append(ref)
+
+    def _author(self, cat: str) -> str:
+        return f"APA · {rm.label(cat, self.lang)}"
+
+    def _review_runs(self, par, text: str, rtl_par: bool, bold=None, italic=None):
+        chunks = rm.parse(text)
+        stream = []  # (char, bold, italic, part, chunk index)
+        for ci, ch in enumerate(chunks):
+            pieces = {"same": [("same", ch.old)], "mark": [("mark", ch.old)], "del": [("del", ch.old)],
+                      "ins": [("ins", ch.new)], "sub": [("del", ch.old), ("ins", ch.new)]}.get(ch.kind, [])
+            for part, t in pieces:
+                for s, b, it in parse_inline(t):
+                    stream.extend((c, b, it, part, ci) for c in s)
+        plain = "".join(x[0] for x in stream)
+        mask = ltr_mask(plain) if rtl_par else [True] * len(plain)
+        groups: dict[int, list[list]] = defaultdict(list)
+        for (c, b, it, part, ci), ltr in zip(stream, mask):
+            rtl = rtl_par and not ltr
+            g = groups[ci]
+            if g and g[-1][1:] == [b, it, part, rtl]:
+                g[-1][0] += c
+            else:
+                g.append([c, b, it, part, rtl])
+
+        he = self.lang == "he"
+        for ci, ch in enumerate(chunks):
+            gs = groups.get(ci, [])
+            if ch.kind == "same":
+                for t, b, it, _, rtl in gs:
+                    self._mk_run(par, t, b, it, rtl, bold, italic)
+                continue
+            cat, sev = ch.category, ch.severity
+            no = None
+            if ch.is_change:
+                self.review_items.append((cat, sev))
+                no = len(self.review_items)
+            cid = None
+            if ch.comment or (no and self.changes == "color"):
+                head = (f"#{no} · " if no else ("הערה · " if he else "Note · ")) + \
+                    f"{rm.label(cat, self.lang)} · {rm.SEVERITY[sev][self.lang]}"
+                body = [x.strip() for x in (ch.comment or "").split("||") if x.strip()]
+                cid = self._comment([head] + body, self._author(cat))
+            if cid is not None:
+                self._range_start(par, cid)
+            if ch.kind == "mark":
+                for t, b, it, _, rtl in gs:
+                    r = self._mk_run(par, t, b, it, rtl, bold, italic)
+                    if self.changes == "color":
+                        r.font.highlight_color = WD_COLOR_INDEX.YELLOW
+            for part in ("del", "ins"):
+                pg = [g for g in gs if g[3] == part]
+                if not pg:
+                    continue
+                if self.changes == "track":
+                    w = OxmlElement("w:del" if part == "del" else "w:ins")
+                    self.rev_id += 1
+                    w.set(qn("w:id"), str(self.rev_id))
+                    w.set(qn("w:author"), self._author(cat))
+                    w.set(qn("w:date"), self.date)
+                    par._p.append(w)
+                    for t, b, it, _, rtl in pg:
+                        r = self._mk_run(par, t, b, it, rtl, bold, italic)
+                        w.append(r._r)
+                        if part == "del":
+                            for el in r._r.findall(qn("w:t")):
+                                el.tag = qn("w:delText")
+                else:  # color: red strikethrough for removed text, green for the correction
+                    for t, b, it, _, rtl in pg:
+                        self._mk_run(par, t, b, it, rtl, bold, italic,
+                                     color="C62828" if part == "del" else "2E7D32", strike=part == "del")
+            if self.changes == "color" and no:
+                badge = self._mk_run(par, f"[{no}]", True, False, False, color=rm.CATEGORIES[cat]["color"])
+                badge.font.superscript = True
+            if cid is not None:
+                self._range_end(par, cid)
+
+    def review_summary(self) -> list[str]:
+        items = self.review_items
+        he = self.lang == "he"
+        n = len(items)
+        sev = {s: sum(1 for _, x in items if x == s) for s in rm.SEVERITY}
+        cats = {c: sum(1 for x, _ in items if x == c) for c in rm.CATEGORIES}
+        by_cat = " · ".join(f"{rm.label(c, self.lang)} {k}" for c, k in cats.items() if k)
+        s = rm.score(items)
+        lines = [
+            f"סיכום בדיקת APA · ציון {s}/100" if he else f"APA review summary · score {s}/100",
+            (f"{n} שינויים: {sev['critical']} קריטיים, {sev['major']} מהותיים, {sev['minor']} קלים" if he
+             else f"{n} changes: {sev['critical']} critical, {sev['major']} major, {sev['minor']} minor"),
+        ]
+        if by_cat:
+            lines.append(("לפי קטגוריה: " if he else "By category: ") + by_cat)
+        applied = self.meta.get("review_applied", "").strip()
+        if applied:
+            lines.append(("תוקן ישירות (עיצוב): " if he else "Fixed directly (layout): ") + applied)
+        if self.changes == "track":
+            lines.append("מעבר בין השינויים: סקירה ← הבא; קבל/דחה כל שינוי, או 'קבל את כל השינויים'." if he else
+                         "Review → Next to step through; accept/reject each change, or Accept All Changes.")
+        else:
+            lines.append("אדום מחוק = להסרה, ירוק = התיקון, [מספר] = ההערה המתאימה." if he else
+                         "Red strikethrough = remove, green = correction, [n] = matching comment.")
+        return lines
+
+    def finalize_review(self):
+        if self.changes not in ("track", "color") or not self.review_items:
+            return
+        lines = self.review_summary()
+        par = self.anchor_par
+        if par is None or not par.runs:
+            return
+        cid = self._comment(lines, "APA · " + ("סיכום" if self.lang == "he" else "Summary"))
+        par.runs[0].mark_comment_range(par.runs[-1], cid)
 
     def para(self, text: str = "", *, align=START, first_line=None, left=None, hanging=None,
              bold=None, italic=None, keep_next=False, style=None, page_break_before=False, line_spacing=None):
         par = self.doc.add_paragraph(style=style)
-        rtl_par = self.rtl_doc and (bool(HEB.search(text)) or not STRONG.search(text))
+        probe = rm.resolve(text, "accept")
+        rtl_par = self.rtl_doc and (bool(HEB.search(probe)) or not STRONG.search(probe))
+        if self.anchor_par is None and probe.strip():
+            self.anchor_par = par
         set_bidi(par, rtl_par)
         pf = par.paragraph_format
         par.alignment = align
@@ -468,7 +632,7 @@ class Builder:
                 if g(k):
                     self.para(g(k), align=CENTER)
             blank(4)
-            self.para(g("title"), align=CENTER, bold=True)
+            self.anchor_par, _ = self.para(g("title"), align=CENTER, bold=True)
             blank(4)
             if g("instructor"):
                 self.para(f"{L['submitted_to']} {g('instructor')}", align=CENTER)
@@ -480,7 +644,7 @@ class Builder:
                 self.para(g("date"), align=CENTER)
         else:  # APA 7 student / professional
             blank(3)
-            self.para(g("title"), align=CENTER, bold=True)
+            self.anchor_par, _ = self.para(g("title"), align=CENTER, bold=True)
             blank(1)
             for k in ("author", "affiliation"):
                 if g(k):
@@ -726,6 +890,7 @@ class Builder:
                 self.flush_runin(); self.page_break()
         self.flush_runin()
         self.flush_refs()
+        self.finalize_review()
 
 
 def references_one_per_line(body: str, labels: dict) -> str:
@@ -761,6 +926,9 @@ def main(argv=None):
     ap.add_argument("--no-sort-references", action="store_true", help="keep reference order as written")
     ap.add_argument("--no-title-page", action="store_true", help="skip the title page (e.g. a reference list only)")
     ap.add_argument("--no-toc", action="store_true", help="skip the table of contents")
+    ap.add_argument("--changes", choices=["track", "color", "accept", "reject"],
+                    help="review marks: track = Word tracked changes + comments (default when marks exist); "
+                         "color = red/green markup + numbered comments; accept = corrected text; reject = original")
     args = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -774,11 +942,15 @@ def main(argv=None):
         sys.exit(f"Profile {profile['id']} has no labels for language '{lang}'")
     body = references_one_per_line(body, profile["labels"][lang])
     blocks = parse_blocks(body)
-    b = Builder(profile, lang, meta, src.parent, sort_refs=not args.no_sort_references)
+    changes = args.changes or meta.get("review") or ("track" if rm.has_marks(body) else "accept")
+    b = Builder(profile, lang, meta, src.parent, sort_refs=not args.no_sort_references, changes=changes)
     b.build(blocks, title_page=not args.no_title_page, toc=not args.no_toc)
     out = Path(args.output) if args.output else src.with_suffix(".docx")
     b.doc.save(out)
-    print(f"wrote {out}  (profile={profile['id']}, lang={lang})")
+    print(f"wrote {out}  (profile={profile['id']}, lang={lang}, changes={changes})")
+    if b.review_items:
+        for line in b.review_summary()[:3]:
+            print("  " + line)
 
 
 if __name__ == "__main__":

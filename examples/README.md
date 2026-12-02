@@ -4,6 +4,7 @@
 |---|---|
 | `sample-he.md` → `sample-he.docx` | Hebrew paper, TAU profile: title page, table of contents, all 5 heading levels, mixed Hebrew/English citations, statistics, block quote, APA table, unsorted reference list that the builder sorts. |
 | `sample-en.md` → `sample-en.docx` | English paper, `apa7-student` profile: APA title page, abstract with keywords, repeated title, table. |
+| `review-en.md` → `review-en.docx` | Review mode: tracked changes colored by category, with a comment per change and a summary comment on the title. Rebuild with `--changes color` for red/green markup. |
 | `errors-he.md` | A deliberately broken Hebrew draft. Run `python ../scripts/lint_apa.py errors-he.md` to see the checker's findings. |
 
 The sources in these samples are for illustration only. Several Hebrew entries are invented, and
