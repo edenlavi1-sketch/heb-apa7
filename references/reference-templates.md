@@ -1,5 +1,10 @@
 # Reference templates: Hebrew and English (APA 7)
 
+These are the official APA 7 forms (`apa7-student`). The default `tau-social-work` profile uses
+them too, **except** for the source types listed in §3a of `profiles/tau-social-work.md`
+(online sources, author = publisher, theses, conferences, DSM, encyclopedias, newspapers),
+where the TAU guide's form replaces the one here, and page ranges take a hyphen.
+
 Each row gives the reference-list template, an example, and the in-text form.
 Markdown markup is what `build_docx.py` expects: `*italic*`. Write **one entry per line**
 under the references heading; the builder sorts entries (Hebrew first) and applies the

@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import review_markup as rm  # noqa: E402
 from build_docx import (  # noqa: E402
     FINALS, HEB, default_profile_id, detect_lang, load_profile, split_front_matter, strip_markup,
 )
@@ -122,7 +123,8 @@ def narrative_citations(text: str):
 
 def reference_key(entry: str):
     t = strip_markup(entry)
-    ym = re.search(r"\((" + YEAR + r")", t)
+    # "(2001, January 18)" and the TAU guide's newspaper form "(ינואר 18, 2001)"
+    ym = re.search(r"\((?:[^()\d]{2,12}\s\d{1,2},\s)?(" + YEAR + r")", t)
     if not ym:
         return None
     author = t[: ym.start()].strip()
@@ -140,6 +142,13 @@ def name_matches(cite: str, ref: str) -> bool:
     if not c or not r:
         return False
     if c == r or c.startswith(r + " ") or r.startswith(c):
+        return True
+    raw = strip_markup(cite).strip()
+    # group author abbreviated after first use: (NGBSA, 2005) -> National Gambling Board of South Africa
+    if re.fullmatch(r"[A-Z]{2,}", raw) and acronym(strip_markup(ref)) == raw:
+        return True
+    # TAU guide: the DSM is cited by edition after the first mention: DSM-5 (2013)
+    if raw.upper().startswith("DSM") and r == "american psychiatric association":
         return True
     # Hebrew prefix letters: "ולאופר" / "שלאופר"
     return c[0] in HE_PREFIXES and c[1:] == r
@@ -193,30 +202,64 @@ def body_rules(lang: str, cit: dict):
     return rules
 
 
-REF_RULES = [
-    ("RETRIEVED_FROM", "major", re.compile(r"Retrieved from|נדלה מתוך|אוחזר מ", re.I),
-     "APA 7 drops \"Retrieved from\"; give the URL alone (a retrieval date only for pages that change over time: Retrieved Month Day, Year, from URL)"),
-    ("DOI_FORMAT", "major", re.compile(r"\bdoi:\s*\S|dx\.doi\.org|\bDOI\s*:", re.I), "write DOIs as https://doi.org/..."),
-    ("URL_TRAILING_PERIOD", "minor", re.compile(r"https?://\S+\.\s*$"), "no period after a DOI or URL"),
-    ("PUBLISHER_LOCATION", "major",
-     re.compile(r"\b(?:New York|London|Washington|Thousand Oaks|Hillsdale|Mahwah|Oxford|Cambridge|Boston|Chicago|Philadelphia|San Francisco|Los Angeles|Baltimore|Hoboken)(?:,\s*[A-Z]{2})?\s*:\s|(?:תל[ \-]אביב|ירושלים|חיפה|רמת[ \-]גן|באר[ \-]שבע|רעננה|בני ברק|ישראל)\s*:\s"),
-     "APA 7 omits the publisher location: Publisher only"),
-    ("AUTHOR_AS_PUBLISHER", "major", re.compile(r"[.:]\s*(?:Author|המחבר|המחברים)\.?\s*$"),
-     "when the author is also the publisher, omit the publisher"),
-    ("THESIS_FORMAT", "major", re.compile(r"\(Unpublished (?:master'?s thesis|doctoral dissertation)\)|\((?:עבודת (?:תזה|דוקטורט|גמר)) שלא פורסמה\)", re.I),
-     "APA 7: *Title* [Unpublished master's thesis / Doctoral dissertation, Institution] (square brackets, institution inside)"),
-    ("PAPER_PRESENTED", "major", re.compile(r"Paper presented at|Poster (?:session )?presented at|הרצאה שהוצגה ב", re.I),
-     "APA 7: *Title* [Paper presentation]. Conference Name, City, Country."),
-    ("HE_AMPERSAND_REF", "major", re.compile(r"[" + HE_LETTERS + r"]\.\s*,?\s*&\s*[" + HE_LETTERS + r"]"),
-     "ברשימת מקורות בעברית: ו׳ לפני המחבר האחרון, בלי & ובלי פסיק"),
-    ("PAGE_RANGE_HYPHEN", "minor", re.compile(r"(?<![/\w.])\d{1,5}-\d{1,5}(?![\w/])(?![^\s]*\))"),
-     "page ranges take an en dash: 239–256"),
-]
+def ref_rules(cit: dict, lang: str):
+    """Reference-list rules. Where the TAU guide and APA 7 disagree, the profile's
+    `citation.style` ("tau-guide" or "apa7") decides which form is flagged."""
+    tau = cit.get("style") == "tau-guide"
+    rules = [
+        ("DOI_FORMAT", "major", re.compile(r"\bdoi:\s*\S|dx\.doi\.org|\bDOI\s*:", re.I), "write DOIs as https://doi.org/..."),
+        ("URL_TRAILING_PERIOD", "minor", re.compile(r"https?://\S+\.\s*$"), "no period after a DOI or URL"),
+        ("PUBLISHER_LOCATION", "major",
+         re.compile(r"\b(?:New York|London|Washington|Thousand Oaks|Hillsdale|Mahwah|Oxford|Cambridge|Boston|Chicago|Philadelphia|San Francisco|Los Angeles|Baltimore|Hoboken)(?:,\s*[A-Z]{2})?\s*:\s|(?:תל[ \-]אביב|ירושלים|חיפה|רמת[ \-]גן|באר[ \-]שבע|רעננה|בני ברק|ישראל)\s*:\s"),
+         "omit the publisher location: Publisher only" + (" (TAU guide p. 16)" if tau else " (APA 7)")),
+        ("HE_AMPERSAND_REF", "major", re.compile(r"[" + HE_LETTERS + r"]\.\s*,?\s*&\s*[" + HE_LETTERS + r"]"),
+         "ברשימת מקורות בעברית: ו׳ לפני המחבר האחרון, בלי & ובלי פסיק"),
+    ]
+    if tau:
+        rules += [
+            ("TAU_THESIS_FORMAT", "major",
+             re.compile(r"\[(?:Unpublished )?(?:master'?s thesis|doctoral dissertation)|\[עבודת (?:תזה|דוקטורט|גמר)", re.I),
+             "TAU guide: *Title* (Unpublished master's thesis). Institution, City, Country. · *כותרת* (עבודת תזה שלא פורסמה). מוסד, עיר, ישראל."),
+            ("TAU_CONFERENCE_FORMAT", "major", re.compile(r"\[(?:Paper|Poster) presentation\]|\[(?:הרצאה|פוסטר)\]", re.I),
+             "TAU guide: Title. Paper presented at the meeting of Organization, Location. · כותרת. הרצאה מ<שם הכנס>, עיר, מדינה."),
+            ("TAU_RETRIEVED_FROM", "minor",
+             re.compile(r"^(?!.*(?:Retrieved|נדלה|doi\.org)).*\.\s+https?://\S+\s*$", re.I),
+             "TAU guide: online sources end with \"Retrieved from URL\" / \"נדלה מתוך URL\""),
+        ]
+    else:
+        rules += [
+            ("RETRIEVED_FROM", "major", re.compile(r"Retrieved from|נדלה מתוך|אוחזר מ", re.I),
+             "APA 7 drops \"Retrieved from\"; give the URL alone (a retrieval date only for pages that change over time: Retrieved Month Day, Year, from URL)"),
+            ("AUTHOR_AS_PUBLISHER", "major", re.compile(r"[.:]\s*(?:Author|המחבר|המחברים)\.?\s*$"),
+             "APA 7: when the author is also the publisher, omit the publisher"),
+            ("THESIS_FORMAT", "major", re.compile(r"\(Unpublished (?:master'?s thesis|doctoral dissertation)\)|\((?:עבודת (?:תזה|דוקטורט|גמר)) שלא פורסמה\)", re.I),
+             "APA 7: *Title* [Unpublished master's thesis / Doctoral dissertation, Institution] (square brackets, institution inside)"),
+            ("PAPER_PRESENTED", "major", re.compile(r"Paper presented at|Poster (?:session )?presented at|הרצאה שהוצגה ב|הרצאה מ", re.I),
+             "APA 7: *Title* [Paper presentation]. Conference Name, City, Country."),
+            ("ANONYMOUS_AUTHOR", "minor", re.compile(r"^(?:Anonymous|אנונימי)\.\s*\("),
+             "APA 7: with no author, move the title to the author position; use Anonymous only when the work is signed that way"),
+            ("PAGE_RANGE_HYPHEN", "minor", re.compile(r"(?<![/\w.])\d{1,5}-\d{1,5}(?![\w/])(?![^\s]*\))"),
+             "page ranges take an en dash: 239–256"),
+        ]
+        if lang == "en" and cit.get("transliterate_in_english_papers"):
+            rules.append(("NON_LATIN_TITLE", "minor", re.compile(r"^(?=.*[" + HE_LETTERS + r"])(?!.*\[[A-Za-z][^\]]*\]).*$"),
+                          "APA 7 §9.38: in an English paper, transliterate a Hebrew reference and add an English "
+                          "translation of the title in [square brackets] (keeping the Hebrew script is allowed, the translation is not optional)"))
+    return rules
+
+
+# 'of', 'the', ... are skipped when an acronym is built from a group author's name: NGBSA
+ACRONYM_SKIP = {"of", "the", "and", "for", "on", "in", "&"}
+
+
+def acronym(name: str) -> str:
+    return "".join(w[0] for w in re.split(r"[\s,\-]+", name) if w and w.lower() not in ACRONYM_SKIP).upper()
 
 
 def lint(path: Path, profile_ref: str | None, lang: str | None):
     raw = path.read_text(encoding="utf-8")
     meta, body = split_front_matter(raw)
+    body = rm.resolve(body, "accept")  # check the corrected text, not the review marks
     offset = raw[: len(raw) - len(body)].count("\n")
     profile = load_profile(profile_ref or meta.get("profile") or default_profile_id())
     lang = lang or meta.get("lang") or detect_lang(body)
@@ -266,7 +309,7 @@ def lint(path: Path, profile_ref: str | None, lang: str | None):
     # --- references ---------------------------------------------------------------
     ref_keys = []
     for ln, entry in refs:
-        for rule, sev, rx, msg in REF_RULES:
+        for rule, sev, rx, msg in ref_rules(cit, lang):
             if rule == "PAGE_RANGE_HYPHEN":
                 if rx.search(re.sub(r"https?://\S+", "", entry)):
                     add(ln, sev, rule, msg)
@@ -279,7 +322,8 @@ def lint(path: Path, profile_ref: str | None, lang: str | None):
             authors = plain.split("(")[0]
             if authors.count(".,") >= 1 and "&" not in authors and "..." not in authors and ". . ." not in authors:
                 add(ln, "major", "REF_MISSING_AMPERSAND", "use \", &\" before the last author")
-        if re.search(r"\*[^*]+,\s*\d+\*\s*,\s*\d", entry) or re.search(r",\s*\*\d+\*\s*,\s*\d", entry):
+        if cit.get("issue_number") == "always" and (
+                re.search(r"\*[^*]+,\s*\d+\*\s*,\s*\d", entry) or re.search(r",\s*\*\d+\*\s*,\s*\d", entry)):
             add(ln, "minor", "ISSUE_NUMBER", "APA 7: include the issue number when available: *Journal, 35*(9), 848–852")
         k = reference_key(entry)
         if not k:

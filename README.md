@@ -4,9 +4,9 @@ A Claude skill for writing, checking and formatting academic papers in **APA 7**
 (right-to-left) or English**. It delivers a **Word file** with APA layout: indents, double spacing,
 heading levels, title page, table of contents and a hanging-indent reference list.
 
-The default rules follow the Tel Aviv University School of Social Work guide *כללי ציטוט ועריכת
-רשימת מקורות על-פי APA, מהדורה שביעית* (updated 30.10.2025). A standard APA 7 profile is included,
-and switching takes one setting.
+It has two separate rule sets. The default follows the Tel Aviv University School of Social Work
+guide *כללי ציטוט ועריכת רשימת מקורות על-פי APA, מהדורה שביעית* (updated 30.10.2025) as written.
+The other follows official APA 7. Switching takes one setting.
 
 ## What it does
 
@@ -21,9 +21,16 @@ and switching takes one setting.
   - Matches in-text citations against the reference list.
   - Flags et al. / `ושות'` misuse, `&` vs `ו`, and quotations without page numbers.
   - Flags *p*-value and leading-zero mistakes.
-  - Flags APA 6 leftovers in references: "Retrieved from", publisher city, `doi:`, thesis and conference formats.
+  - Checks reference forms against the active profile: TAU ("Retrieved from", thesis and conference formats as in the guide) or APA 7 (URL only, `[Unpublished master's thesis]`, en dashes, transliterated Hebrew titles in English papers), plus publisher city and `doi:` in both.
 - **Reviews existing Word files** (`scripts/extract_docx.py --format-report`). It converts the file to a draft and
   checks margins, fonts, spacing, indents, justification, hanging indents and page numbers.
+- **Returns a review file instead of silently rewriting** (inspired by
+  [saulmcphd/apa-style](https://github.com/saulmcphd/apa-style)). Layout is fixed directly. Every text change is a
+  Word **tracked change**, with one color per category (citations, APA format, language, style, statistics,
+  tables) and a comment explaining the rule. A summary comment on the title gives a score out of 100.
+  Accept or reject each change in Word. `--changes color` gives the same content as fixed red/green markup
+  with numbered badges, and `--changes accept` gives the clean corrected file.
+  See `examples/review-en.md` and `SKILL.md` §4b.
 
 ## Install
 
@@ -55,14 +62,16 @@ python scripts/lint_apa.py examples/sample-he.md
 python scripts/build_docx.py examples/sample-he.md -o paper.docx
 python scripts/build_docx.py examples/sample-en.md -o paper-en.docx --profile apa7-student
 python scripts/extract_docx.py my-paper.docx -o draft.md --format-report
+python scripts/build_docx.py examples/review-en.md                    # tracked changes + comments
+python scripts/build_docx.py examples/review-en.md --changes color    # red/green markup + badges
 ```
 
 ## Profiles
 
 | Profile | Description |
 |---|---|
-| `tau-social-work` (default) | TAU School of Social Work guide: TAU title page, table of contents, "מבוא"/"סיכום" headings, `ושות'`. The guide's APA 6 leftovers are corrected and documented in `profiles/tau-social-work.md`. |
-| `apa7-student` | Standard APA 7 student paper (APA title page, repeated title, no Introduction heading, `ואחרים`). |
+| `tau-social-work` (default) | The TAU School of Social Work guide as written: TAU title page, table of contents, "מבוא"/"סיכום" headings, `ושות'`, and the guide's reference forms where they differ from APA 7. Where the guide contradicts itself, the choice is documented in `profiles/tau-social-work.md`. |
+| `apa7-student` | Official APA 7 student paper (APA title page, repeated title, no Introduction heading, `ואחרים`, APA 7 reference forms). `profiles/apa7-student.md` lists every difference from TAU. |
 
 Switch the default in `config.json`, per paper with `profile:` in the draft's front matter, or with
 `--profile`. To add an institution, copy a profile `.json` + `.md` pair and edit it.
@@ -76,7 +85,8 @@ profiles/*.json|md            layout settings + rules per institution
 references/apa7-core.md       APA 7 style, numbers, statistics, tables, citations
 references/reference-templates.md   Hebrew + English templates per source type
 references/hebrew-style.md    academic Hebrew and bidi notes
-scripts/build_docx.py         Markdown → APA .docx (RTL/LTR)
+scripts/build_docx.py         Markdown → APA .docx (RTL/LTR), review modes
+scripts/review_markup.py      review marks (CriticMarkup), categories, scoring
 scripts/lint_apa.py           APA / citation checker
 scripts/extract_docx.py       .docx → draft + layout report
 scripts/update_fields.ps1     refresh TOC/page fields in Word (Windows)

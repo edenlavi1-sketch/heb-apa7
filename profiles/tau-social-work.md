@@ -3,11 +3,16 @@
 Source: *כללי ציטוט ועריכת רשימת מקורות בעבודות מדעיות על-פי ה-APA, מהדורה שביעית*,
 Tel Aviv University, Bob Shapell School of Social Work (updated 30.10.2025).
 
-This profile wins over the generic APA 7 rules in `references/apa7-core.md` wherever
-they differ. Where the guide's own *examples* still show APA 6 forms that contradict
-the guide's stated rules or APA 7, the skill uses the APA 7 form. Every such case is
-listed in [Corrections to the guide](#corrections-to-the-guide-apa-6-leftovers) so
-the user can override it.
+This profile follows **the TAU guide as written**, including where the guide differs from
+official APA 7 (for example "Retrieved from", "Author" as publisher, the thesis and conference
+formats). It wins over `references/apa7-core.md` and `references/reference-templates.md`
+wherever they differ; the TAU forms are in [§3a](#3a-tau-reference-forms-where-the-guide-differs-from-apa-7).
+For official APA 7, use the `apa7-student` profile; `profiles/apa7-student.md` lists every
+difference between the two.
+
+Where the guide contradicts **itself**, its stated rule wins over its examples, and obvious
+typos are fixed. Each such choice is listed in
+[Where the guide contradicts itself](#where-the-guide-contradicts-itself).
 
 Machine-readable layout settings live in `tau-social-work.json` (used by `build_docx.py`).
 
@@ -86,11 +91,12 @@ Centered elements, in this order (see `examples/sample-he.md`):
 |---|---|
 | Different authors, same surname: add initials | `ע. פלד (1983) וי. פלד (1980) מצאו...` · `(י. פלד, 1980; ע. פלד, 1983)` |
 | Same author, different years: chronological, in press last | `(ברנע, 1978, 1985, 1989, בדפוס)` |
-| Same author, same year: letter suffixes (same letters in the reference list) | `(ברנע ושות', 1977 א', 1977 ב')` · `(Bruce, 1980a, 1980b)` |
-| Organization as author: full name every time, or full name then an abbreviation | `(National Gambling Board of South Africa [NGBSA], 2005)` then `(NGBSA, 2005)` |
-| Electronic source with no author: the organization/site as author | `(אתר הכנסת, 2018)` |
-| Electronic source with no date | `(אתר הכנסת, ללא תאריך)` · `(Knesset, n.d.)`. The guide says to give the retrieval year; see the corrections table. |
-| Personal communication (in text only, never in the reference list) | `(ע. טברסקי, קומוניקציה אישית, 14 במאי 2010)` · `(O. Reiss, personal communication, April 18, 2010)` |
+| Same author, same year: letter suffixes, assigned by title order (the same letters in the reference list) | `(ברנע ושות', 1977 א', 1977 ב')` · `(Bruce, 1980a, 1980b)` |
+| Organization as author: full name every time, or full name first and an accepted abbreviation afterwards | `(National Gambling Board of South Africa, 2005)` then `(NGBSA, 2005)` |
+| Electronic source with no author: the organization's site as author | `(אתר הכנסת, 2018)` |
+| Electronic source with no date | `(אתר הכנסת, ללא תאריך)` · `(Knesset, n.d.)` (see [contradictions](#where-the-guide-contradicts-itself), row 4) |
+| DSM | First mention: the association, the full name of the edition and the year: `American Psychiatric Association (*Diagnostic and Statistical Manual of Mental Disorders*, 5th ed., 2013)`. Afterwards by edition: `DSM-5 (2013)`, `DSM-IV-TR (2000)`. |
+| Personal communication (in text only, never in the reference list) | `(ע. טברסקי, קומוניקציה אישית, 14 מאי, 2010)` · `(O. Reiss, personal communication, April 18, 2010)` |
 | Laws | `(חוק הבטחת הכנסה, 1980)` |
 | Court ruling | `(ירוס-חקק נ' היועמ"ש, 2005)` |
 | Attorney General notice | `(היועמ"ש, 2015)` |
@@ -137,24 +143,52 @@ Centered elements, in this order (see `examples/sample-he.md`):
 
 ### Date
 - In press: `(בדפוס)` / `(in press)`.
-- Newspapers and magazines: add the month and day: `(2001, 18 בינואר)` / `(2001, January 18)`.
+- Newspapers and magazines: add the month and/or day in the same parentheses, as in the guide's example:
+  `בוחבוט, א. (ינואר 18, 2001). תעשיית ההימורים של בני נוער מדרום הארץ. *מעריב*, עמ' 4.` · English: `(January 18, 2001)`.
 
 ### Periodicals
 - Journal name in full, *italic*; English journal names in Title Case.
-- Volume *italic*, without "כרך"/"Vol."; issue in parentheses, roman; pages without "עמ'"/"pp."
+- Volume *italic*, without "כרך"/"Vol."; pages without "עמ'"/"pp.".
+- **Issue number:** only when each issue of the volume starts its page numbering at 1 (guide p. 14):
+  `*Journal, 21*, 93-111` · `*חברה ורווחה, ל*(2), 239-256`. When unsure, keep the issue the user gave.
 - DOI at the end as `https://doi.org/...`, with no "DOI:" label and no period after it. With no DOI,
   the entry ends with the page numbers.
+- Page ranges with a hyphen, as in the guide (`239-256`); an en dash is accepted too.
 - Numbers in Arabic numerals (1, 2, 3), not Roman numerals.
 - An abstract used as the source: add `[Abstract]` / `[תקציר]` after the title (only if the full text is unavailable).
 
-For full templates by source type in both languages, see `references/reference-templates.md`.
+For templates by source type, use `references/reference-templates.md`, **except** for the source types
+in §3a below, where the TAU form replaces the APA 7 one.
+
+### 3a. TAU reference forms (where the guide differs from APA 7)
+
+| Source | TAU form (use this) |
+|---|---|
+| Online source, stable content | `Levy, A., & Cohen, H. (2000). The juvenile delinquent. *Journal of Youth, 30*, 23-45. Retrieved from http://www.joh.org/juv.html` · Hebrew: `... נדלה מתוך URL` |
+| Online source, changing content (or no date) | `GVU's 8th WWW user survey. (n.d.). Retrieved August 8, 2000, from http://...` |
+| Online article with no author | `אנונימי. (2015). הוא שוב ניצח. *אתר הארץ*. נדלה מתוך http://...` · `Anonymous. (Year). ...`. In text: `(אנונימי, 2015)` |
+| Other work with no author | The title in the author position (as in APA 7). |
+| Book or report where author = publisher | Publisher replaced by `Author` / `המחבר` (`המחברים`); no city: `משרד הרווחה והשירותים החברתיים, הוועדה לרפורמה במחלקות לשירותים חברתיים. (2010). *דו"ח הוועדה*. המחבר.` |
+| Organization report online | `U.S. Department of Health and Human Services, National Institutes of Health, National Heart, Lung and Blood Institute. (2003). *Managing asthma: A guide for schools* (NIH Publication No. 02-2650). Retrieved from http://www.nhlbi.nih.gov/health/prof/lung/asthma/asth_sch.pdf` |
+| Thesis / dissertation | `גרינוולד, ש. (1980). *בעייתיות המשפחה כאחד הגורמים המשפיעים על קליטת ילדיהם בפנימייה חקלאית* (עבודת תזה שלא פורסמה). אוניברסיטת בר-אילן, רמת-גן, ישראל.` · `(עבודת דוקטורט שלא פורסמה)` · `Devins, G. M. (1981). *Helplessness, depression, and mood in endstage renal disease* (Unpublished doctoral dissertation). McGill University, Montreal, Canada.` |
+| Conference presentation | `מציג, א. (שנה, חודש). שם הפרזנטציה. הרצאה מ<שם הכנס>, עיר, מדינה.` · `Presenter, A. A. (Year, Month). Title of paper. Paper presented at the meeting of Organization Name, Location.` |
+| DSM | `American Psychiatric Association. (2013). *Diagnostic and statistical manual of mental disorders* (5th ed.). Author.` (DSM-5-TR: `(2022)` and `(5th ed., text rev.)`) |
+| Encyclopedia entry, author known | `Graham, G. (2005). Behaviorism. In E. N. Zalta (Ed.), *The Stanford encyclopedia of philosophy* (Fall 2007 ed.). Retrieved from http://plato.stanford.edu/entries/behaviorism/` |
+| Encyclopedia / dictionary entry, no author | `Heuristic. (n.d.). In *Merriam-Webster's online dictionary* (11th ed.). Retrieved from http://www.m-w.com/dictionary/heuristic` |
+| Newspaper article | `בוחבוט, א. (ינואר 18, 2001). כותרת. *מעריב*, עמ' 4.` |
+| Attorney General notice | `היועץ המשפטי לממשלה. (2015). כותרת ההודעה (הודעה לעיתונות).` |
+
+A retrieval date ("Retrieved Month Day, Year, from") only for online sources whose content changes;
+stable sources (articles, books, official documents) get "Retrieved from" with no date (guide p. 17).
+Everything not in this table (journal articles, books, edited books, chapters, translated works, legal
+sources) uses the templates in `references/reference-templates.md`, with hyphenated page ranges.
 
 ### Israeli legal and administrative sources (from the guide)
 | Type | Reference list |
 |---|---|
 | Law | `חוק הבטחת הכנסה, ספר החוקים § 991 (התשמ"א-1980).` · English: `Name of Act, Volume Source § xxx (Year).` |
 | Court ruling | `ירוס-חקק, ט. נגד היועץ המשפטי לממשלה. (2005). ע"א 10280/01.` |
-| Attorney General notice | `היועץ המשפטי לממשלה. (2015). היועץ המשפטי לממשלה אינו מתנגד למתן צו הורות פסיקתי על מנת להכיר בבת זוגה של האם [הודעה לעיתונות].` |
+| Attorney General notice | `היועץ המשפטי לממשלה. (2015). היועץ המשפטי לממשלה אינו מתנגד למתן צו הורות פסיקתי על מנת להכיר בבת זוגה של האם (הודעה לעיתונות).` |
 | תע"ס item (online only) | `הטיפול באוכלוסיית דרי הרחוב, הוראות והודעות התע"ס § 3.33 (2010).` |
 
 ---
@@ -176,24 +210,20 @@ For full templates by source type in both languages, see `references/reference-t
 
 ---
 
-## Corrections to the guide (APA 6 leftovers)
+## Where the guide contradicts itself
 
-The guide is titled "APA 7" and states APA 7 rules, but some examples are older.
-The skill uses the right-hand column. To keep a guide example verbatim instead, tell
-the skill (or edit this table and the matching `lint_apa.py` rule).
+The profile follows the guide as written. Where two parts of the guide disagree, the skill uses
+the right-hand column. To pick the other reading, tell the skill (or edit this table and the
+matching `lint_apa.py` rule).
 
-| # | Guide example / rule | What the skill does (APA 7) | Why |
+| # | Conflict in the guide | What the skill does | Why |
 |---|---|---|---|
-| 1 | `Retrieved from http://...` (electronic sources, org reports, encyclopedia) | URL only. `Retrieved Month Day, Year, from URL` only for pages that change over time. | APA 7 §9.16; the guide's own note (p. 17) agrees |
-| 2 | `ירושלים, ישראל: המחבר` · `Washington, DC: Author` | No publisher location. When the author is the publisher, omit the publisher. | APA 7 §9.29; the guide itself says not to give the location (p. 16) |
-| 3 | `(Unpublished master's thesis). Clarkson College, Potsdam, NY.` · `(עבודת תזה שלא פורסמה). אוניברסיטת בר-אילן, רמת-גן, ישראל.` | `*Title* [Unpublished master's thesis]. Clarkson College.` · `*כותרת* [עבודת תזה שלא פורסמה]. אוניברסיטת בר-אילן.` | APA 7 §10.6 |
-| 4 | `Paper presented at the meeting of Org, Location.` | `*Title* [Paper presentation]. Conference Name, City, Country.` | APA 7 §10.5 |
-| 5 | "Do not write the issue number" (p. 14), but the examples include it | Always include the issue number when it exists. | APA 7 §9.25 |
-| 6 | "Article with no author: write Anonymous" (p. 14) | Title moves to the author position; `Anonymous` only when the work is signed that way. | APA 7 §9.12; the guide's own rule on p. 12 |
-| 7 | `(ינואר 18, 2001)` | `(2001, 18 בינואר)`: year first | APA 7 §9.14 |
-| 8 | `(ברנע, רהב וטייכמן, 1977 א')` | `(ברנע ושות', 1977 א')` | The guide's own rule for 3+ authors |
-| 9 | No-date web source: "give the year it was retrieved" | `(ללא תאריך)` / `(n.d.)` | APA 7 §9.17 |
-| 10 | DSM: `Washington, DC: Author` | `American Psychiatric Association. (2022). *Diagnostic and statistical manual of mental disorders* (5th ed., text rev.). https://doi.org/10.1176/appi.books.9780890425787` | APA 7 §10.2 |
-| 11 | Page ranges with a hyphen `239-256` | En dash: `239–256` (a hyphen is accepted by most lecturers) | APA 7 punctuation rules |
-| 12 | `Kandel et al,. 1978` | `Kandel et al., 1978` | Typo |
-| 13 | Translated-name example `ספינר (Spanier) טען` | `ספינר (Spanier, 1976) טען` | A citation needs the year |
+| 1 | Org report example `ירושלים, ישראל: המחבר` and DSM `Washington, DC: Author`, but p. 16 says never give the publisher's city | `המחבר` / `Author` with no city | The stated rule (p. 16) |
+| 2 | "Don't write the issue number" (p. 14), but almost every example includes it | Issue only when each issue restarts the page numbering; otherwise keep what the user gave | The stated rule; the template says "(לעיתים גיליון)" |
+| 3 | "Article with no author: write Anonymous" (p. 14) vs "no known author: the title goes first" (p. 12) | Articles (including online articles): `Anonymous` / `אנונימי`. Other works: the title | Both rules kept, each for the case it names |
+| 4 | No-date online source: "give the year it was retrieved" in text (p. 17), but the reference examples use `(n.d.)` | `ללא תאריך` / `n.d.` in both places, so the citation matches the entry | Two examples and the abbreviations appendix use n.d. |
+| 5 | Same-year letters "in the order the works appear in the paper" (p. 11) vs "alphabetical by title" (p. 13) | By title, the same letters in text and list | The reference-list rule; the letters must match |
+| 6 | `(ברנע, רהב וטייכמן, 1977 א')` and `ז. לומרנץ ואחרים (1984)` | `(ברנע ושות', 1977 א')` · `ז. לומרנץ ושות' (1984)` | The guide's rule for 3+ authors (p. 9) |
+| 7 | `ספינר (Spanier) טען כי` (no year) | `ספינר (Spanier, 1976) טען כי` | Every other narrative example has the year |
+| 8 | 21-author example: Title Case article title, `Tanzania :`, `25(119), 1-19` | Sentence case, no space before the colon; article numbers as `*Trials, 25*, Article 119` | The guide's other examples use sentence case |
+| 9 | Typos: `Kandel et al,. 1978`, `Mirriam-Webster`, `ירוס-חקק, ט נגד`, `Journal of youth` | `Kandel et al., 1978` · `Merriam-Webster` · `ירוס-חקק, ט. נגד` · `Journal of Youth` | Typos |

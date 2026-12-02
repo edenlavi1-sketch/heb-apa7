@@ -1,6 +1,6 @@
 {
   "id": "tau-social-work",
-  "label": "Tel Aviv University, Bob Shapell School of Social Work: APA 7 guide (updated 30.10.2025)",
+  "label": "Tel Aviv University, Bob Shapell School of Social Work: APA 7 guide as written (updated 30.10.2025)",
   "rules": "profiles/tau-social-work.md",
   "page_size": "A4",
   "margins_cm": 2.54,
@@ -60,6 +60,7 @@
     }
   },
   "citation": {
+    "style": "tau-guide",
     "he_et_al": "ושות'",
     "he_et_al_wrong": ["ואחרים", "ועמיתיו", "et al"],
     "he_and": "ו",
@@ -68,8 +69,12 @@
     "he_no_date": "ללא תאריך",
     "he_same_year_suffix": "1977 א'",
     "he_editor": ["עורך", "עורכים", "עורכת"],
-    "issue_number": "always",
+    "issue_number": "if-paginated-by-issue",
     "doi_format": "https://doi.org/",
-    "publisher_location": false
+    "publisher_location": false,
+    "retrieved_from": true,
+    "author_as_publisher": "Author",
+    "page_range": "hyphen",
+    "transliterate_in_english_papers": false
   }
 }

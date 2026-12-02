@@ -1,6 +1,6 @@
 {
   "id": "apa7-student",
-  "label": "APA 7 student paper (Publication Manual, 7th ed., 2020), with Hebrew support",
+  "label": "Official APA 7 student paper (Publication Manual, 7th ed., 2020), with Hebrew support",
   "rules": "profiles/apa7-student.md",
   "page_size": "A4",
   "margins_cm": 2.54,
@@ -53,6 +53,7 @@
     }
   },
   "citation": {
+    "style": "apa7",
     "he_et_al": "ואחרים",
     "he_et_al_wrong": ["ושות'", "ועמיתיו", "et al"],
     "he_and": "ו",
@@ -63,6 +64,10 @@
     "he_editor": ["עורך", "עורכים", "עורכת"],
     "issue_number": "always",
     "doi_format": "https://doi.org/",
-    "publisher_location": false
+    "publisher_location": false,
+    "retrieved_from": false,
+    "author_as_publisher": "omit",
+    "page_range": "en-dash",
+    "transliterate_in_english_papers": true
   }
 }

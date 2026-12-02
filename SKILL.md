@@ -7,7 +7,8 @@ description: >
   Social Work APA 7 guide (switchable profiles). Use for any request to write or edit a seminar paper,
   עבודה סמינריונית, מטלה, עבודה אקדמית, סקירת ספרות, הצעת מחקר, תקציר, or to format citations,
   הפניות, ציטוט, רשימת מקורות, ביבליוגרפיה, APA, APA 7, "עשה לי APA", "תבדוק לי את המקורות",
-  or to turn text into an APA Word document.
+  or to turn text into an APA Word document. Reviews return the paper as a Word file with layout fixed and
+  every text change as a tracked change with a comment, colored by category, plus a score.
 ---
 
 # heb-apa7: APA 7 papers in Hebrew or English, delivered as Word
@@ -19,8 +20,11 @@ Paths below are relative to this skill's folder. The scripts need Python 3.9+ an
 
 | Profile | When |
 |---|---|
-| `tau-social-work` (**default**) | Tel Aviv University, School of Social Work guide (updated 30.10.2025). Title page with institution, table of contents, "מבוא"/"סיכום", `ושות'`. |
-| `apa7-student` | Plain APA 7 student paper: title page per APA, no table of contents, repeated title, no "Introduction" heading, `ואחרים`. |
+| `tau-social-work` (**default**) | **TAU guide as written**: Tel Aviv University, School of Social Work (updated 30.10.2025). TAU title page, table of contents, "מבוא"/"סיכום", `ושות'`, and the guide's own reference forms ("Retrieved from", `Author` as publisher, thesis and conference formats, hyphenated page ranges). |
+| `apa7-student` | **Official APA 7** student paper: APA title page, no table of contents, repeated title, no "Introduction" heading, `ואחרים`, APA 7 reference forms. |
+
+The two profiles are kept separate: TAU never "corrects" the guide toward APA 7, and APA 7 never
+adopts TAU conventions. `profiles/apa7-student.md` lists every difference between them.
 
 Resolution order: the user's explicit request → `profile:` in the draft's front matter → `--profile` →
 env `HEB_APA7_PROFILE` → `config.json` (`default_profile`). If the user names another
@@ -53,20 +57,38 @@ David 12; English papers left-to-right with Times New Roman 12 (from the profile
    file opens (or Ctrl+A, F9).
 6. Hand over the `.docx` path, plus any `[חסר]` gaps and judgment calls.
 
-### B. Check or fix an existing paper
+### B. Check or fix an existing paper → return a **review file** (default)
+Don't silently rewrite the paper. Return the paper rebuilt with correct layout, and every text change visible
+for the user to accept or reject.
+
 1. `.docx`: `python scripts/extract_docx.py paper.docx -o draft.md --format-report`. This converts the paper
    to a draft and reports layout problems: margins, fonts, spacing, indents, justification, hanging indent,
    page numbers. Pasted text: save it as `draft.md` with front matter.
 2. `python scripts/lint_apa.py draft.md` for citations, the reference list and statistics.
 3. Read the paper yourself as well. The linter misses wrong source-type templates, sentence case vs Title Case,
-   missing elements, italics, and tense or voice.
-4. Report findings as a table: **מיקום / בעיה / כלל / תיקון** (location, problem, rule, fix), critical first.
-   Don't rewrite the user's argument; fix form, not content, unless asked.
-5. If the user wants a corrected file: apply the fixes to `draft.md` and rebuild with `build_docx.py`
-   (this restores all indents and spacing from the profile).
+   missing elements, italics, and tense or voice. Verify reference details (authors, issue, pages, DOI) online
+   when you can.
+4. Write `review.md`:
+   - **Apply layout fixes directly** (title page, heading levels, reference heading, block quotes, table
+     structure). The builder adds all indents, spacing, fonts and page numbers. List these fixes in the front
+     matter `review_applied:` (`;`-separated) so they appear in the summary comment.
+   - **Mark every text change** with review marks (§4b), each with a `[category:severity]` comment that says
+     what's wrong and which rule applies. Language and style suggestions are marked too, as `language` /
+     `style`, `minor`. Never apply them silently.
+   - Missing title-page details: `[חסר: ...]` placeholders, listed in `review_applied`.
+5. Build: `python scripts/build_docx.py review.md -o "<name> - סקירה.docx"`. Marks default to `--changes track`:
+   Word tracked changes, one reviewer name per category (so Word colors each category differently),
+   a comment card per change, and a summary comment on the title with the score (out of 100), counts by
+   severity and category, and the fixes applied directly.
+   - `--changes color`: the same content as fixed red-strikethrough / green markup with numbered badges in the
+     category color (for viewers without track changes). Offer it when the user wants a colored file.
+   - `--changes accept`: the clean corrected file, as if every change were accepted.
+6. Run `scripts/update_fields.ps1` on the result (table of contents). In the chat, report the score, the critical
+   items and anything you couldn't verify. Don't paste the whole review into the chat: the file is the deliverable.
 
 ### C. Citations and references only
-Format each source with `references/reference-templates.md`, in the paper's language conventions, and
+Format each source with `references/reference-templates.md` (under TAU, §3a of the profile replaces some
+source types), in the paper's language conventions, and
 give the matching in-text forms (parenthetical and narrative). Sort them as the profile says (TAU:
 Hebrew א–ת, then English A–Z). If useful, offer a `.docx` with just the reference list: a draft whose only
 section is `# רשימת מקורות` / `# References`, built with `--no-title-page --no-toc`.
@@ -121,6 +143,29 @@ Ray, O., & Ksir, C. (1987). *Drugs, society, and human behavior* (4th ed.). Mosb
 English papers use the same syntax: `# Abstract`, `# References`, `**Table 1**`, `*Note.*`, `# Appendix A`.
 Pass `--no-sort-references` to keep the written order. A literal asterisk is `\*`.
 
+### 4b. Review marks (CriticMarkup)
+
+| Mark | Meaning |
+|---|---|
+| `{~~old~>new~~}` | replace |
+| `{--text--}` | delete |
+| `{++text++}` | insert |
+| `{==text==}` | point at text without changing it (needs a comment) |
+| `{>>[category:severity] what's wrong \|\| rule / how to fix<<}` | comment. It attaches to the mark directly before it; anywhere else it's a standalone note. `\|\|` starts a new line. |
+
+Categories (each with its own color): `citations` (ציטוטים והפניות), `format` (עיצוב APA), `language` (לשון),
+`style` (סגנון), `stats` (סטטיסטיקה), `tables` (טבלאות ואיורים).
+Severities: `critical` (−3), `major` (−2), `minor` (−1); score = 100 − total, floor 0.
+Write comments in the paper's language. Keep `*italic*` inside the change, not around it:
+`{~~ביטחון סוציאלי, 161-127~>*ביטחון סוציאלי, 97*, 127–162.~~}`.
+
+```markdown
+וקורי וקורי ({++Corey & Corey, ++}{>>[citations:critical] מחבר לועזי בטקסט עברי: השם המקורי בסוגריים || מדריך ת"א: ספינר (Spanier) טען כי...<<}1998) מתארים
+עבדתי 10{~~-~>–~~}{>>[format:minor] טווח מספרים: קו מפריד בינוני<<}12 שעות
+```
+
+`lint_apa.py` checks the accepted text. `--changes accept|reject` gives the corrected or the original version.
+
 ## 5. What the Word file gets (from the profile)
 
 A4, 2.54 cm margins · body font and size per language · double spacing everywhere (tables single) ·
@@ -140,7 +185,9 @@ Hebrew paper are left-to-right paragraphs.
   and say when you could not.
 - Every in-text citation has a reference entry and vice versa (except personal communications).
 - Keep the user's content; edit form unless asked to rewrite.
-- The profile's rules win over the generic APA rules. Where the TAU guide's own examples are outdated (APA 6),
-  follow the "Corrections to the guide" table in `profiles/tau-social-work.md` and mention it when it affects the user.
+- The profile's rules win over the generic APA rules. Under `tau-social-work`, follow the guide as written,
+  including where it differs from APA 7 (§3a of `profiles/tau-social-work.md`); where the guide contradicts
+  itself, use the "Where the guide contradicts itself" table. If the user asks what official APA 7 says,
+  answer from `profiles/apa7-student.md` without changing the TAU forms in their paper.
 - Hebrew papers: Hebrew conventions in references (`ו` before the last author, `עמ'`, `בתוך`, `(עורכים)`,
   `בדפוס`, `ללא תאריך`); English sources keep the English conventions (`&`, `pp.`, `In`, `(Eds.)`).
