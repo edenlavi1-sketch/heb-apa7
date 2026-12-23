@@ -37,6 +37,7 @@ import sys
 from pathlib import Path
 
 from collections import defaultdict
+from copy import deepcopy
 from datetime import datetime, timezone
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -68,6 +69,15 @@ ABBREV_END = re.compile(
     r"(?:\b(?:al|ed|eds|Ed|Eds|p|pp|Vol|Vols|No|Rev|Trans|Suppl|Pt|ca|n\.d)|\b[A-Z])\.$"
 )
 FINALS = str.maketrans("ךםןףץ", "כמנפצ")
+# <!-- toc 2: Planned section --> : a table-of-contents line for a section not written yet
+TOC_ENTRY = re.compile(r"^<!--\s*toc\s*([1-3])\s*:\s*(.+?)\s*-->$", re.I)
+# ה-90, מ-30: a Hebrew prefix glued to a number by a hyphen
+PREFIX_HYPHEN = re.compile(r"([\u05d0-\u05ea])-(?=\d)")
+# LTR spans (citations, names) up to this length are kept on one line inside Hebrew text,
+# so a line wrap can't leave the closing parenthesis beside the wrong word.
+NOWRAP_LTR_MAX = 80
+NBSP = "\u00a0"
+NBHY = "\u2011"  # written to Word as <w:noBreakHyphen/>
 
 
 # --------------------------------------------------------------------------
@@ -136,6 +146,16 @@ def parse_blocks(body: str) -> list[tuple]:
             flush(); i += 1; continue
         if s in ("\\pagebreak", "\\newpage", "<!-- pagebreak -->"):
             flush(); blocks.append(("pagebreak",)); i += 1; continue
+        m = TOC_ENTRY.match(s)
+        if m:
+            flush(); blocks.append(("toc_entry", int(m.group(1)), m.group(2).strip())); i += 1; continue
+        if s.startswith("<!--"):
+            # a note to the writer: not printed
+            flush()
+            while i < n and "-->" not in lines[i]:
+                i += 1
+            i += 1
+            continue
         m = re.match(r"^(#{1,5})\s+(.*)$", s)
         if m:
             flush(); blocks.append(("heading", len(m.group(1)), m.group(2).strip())); i += 1; continue
@@ -242,7 +262,11 @@ def ltr_mask(s: str) -> list[bool]:
             k += 1
         end = last
         if end + 1 < n and s[end + 1] == "." and ABBREV_END.search(s[i:end + 2]):
-            end += 1
+            # A lone capital is an initial ("J. Smith") only when English text follows;
+            # otherwise it ends a Hebrew sentence ("בציר ה-Y.") and the period stays RTL.
+            nxt = s[end + 2:].lstrip()[:1]
+            if not re.search(r"\b[A-Z]\.$", s[i:end + 2]) or (nxt and LTR_LETTER.match(nxt)):
+                end += 1
         for t in range(i, end + 1):
             mask[t] = True
         i = end + 1
@@ -256,6 +280,20 @@ def segments(text: str, rtl_paragraph: bool) -> list[tuple[str, bool, bool, bool
         chars.extend((c, b, it) for c in t)
     plain = "".join(c for c, _, _ in chars)
     mask = ltr_mask(plain) if rtl_paragraph else [True] * len(plain)
+    if rtl_paragraph:
+        # short LTR spans: spaces become no-break spaces (see NOWRAP_LTR_MAX)
+        i, n = 0, len(plain)
+        while i < n:
+            if not mask[i]:
+                i += 1; continue
+            j = i
+            while j < n and mask[j]:
+                j += 1
+            if j - i <= NOWRAP_LTR_MAX:
+                for k in range(i, j):
+                    if chars[k][0] in " -":
+                        chars[k] = (NBSP if chars[k][0] == " " else NBHY,) + chars[k][1:]
+            i = j
     out: list[list] = []
     for (c, b, it), ltr in zip(chars, mask):
         rtl = rtl_paragraph and not ltr
@@ -313,6 +351,55 @@ def add_field(paragraph, instr: str, placeholder: str = "", rtl: bool = False):
         if rtl:
             r.font.rtl = True
     e = OxmlElement("w:fldChar"); e.set(qn("w:fldCharType"), "end"); run_with(e)
+
+
+def add_toc_entry(paragraph, level: int, text: str, rtl: bool = False):
+    """Hidden TC field: a TOC line without a page number (for sections not written yet).
+    The TOC field needs the \\f switch to collect it."""
+    text = text.replace('"', "''")
+    for kind in ("begin", "instr", "end"):
+        r = paragraph.add_run()
+        if rtl:
+            r.font.rtl = True
+        if kind == "instr":
+            el = OxmlElement("w:instrText"); el.set(qn("xml:space"), "preserve")
+            el.text = f' TC "{text}" \\l {level} \\n '
+        else:
+            el = OxmlElement("w:fldChar"); el.set(qn("w:fldCharType"), kind)
+        r._r.append(el)
+
+
+def nobreak_hyphens(body):
+    """Hyphens that must not break a line become Word non-breaking hyphens: those
+    marked NBHY inside short LTR spans ("in press-a") and ה-90 / מ-30, where a Hebrew
+    prefix is glued to a number."""
+    for r in list(body.iter(qn("w:r"))):
+        ts = r.findall(qn("w:t"))
+        if len(ts) != 1 or not ts[0].text:
+            continue
+        text = PREFIX_HYPHEN.sub(r"\1" + NBHY, ts[0].text)
+        if NBHY not in text:
+            continue
+        chunks = text.split(NBHY)
+        parent, idx = r.getparent(), r.getparent().index(r)
+        new = []
+        for j, text in enumerate(chunks):
+            if text:
+                nr = deepcopy(r)
+                for t in nr.findall(qn("w:t")):
+                    nr.remove(t)
+                t = OxmlElement("w:t"); t.set(qn("xml:space"), "preserve"); t.text = text
+                nr.append(t)
+                new.append(nr)
+            if j < len(chunks) - 1:
+                hr = deepcopy(r)
+                for t in hr.findall(qn("w:t")):
+                    hr.remove(t)
+                hr.append(OxmlElement("w:noBreakHyphen"))
+                new.append(hr)
+        parent.remove(r)
+        for k, nr in enumerate(new):
+            parent.insert(idx + k, nr)
 
 
 def set_cell_borders(cell, **edges):
@@ -399,6 +486,7 @@ class Builder:
             el = OxmlElement("w:bidi")
             sec._sectPr.insert_element_before(el, "w:rtlGutter", "w:docGrid", "w:printerSettings", "w:sectPrChange")
         self.text_width = sec.page_width - sec.left_margin - sec.right_margin
+        self._toc_styles(en["name"], he["name"], body_font["size"], he["size"])
         self._header()
         # ask Word to refresh fields (TOC, page numbers) on open
         settings = doc.settings.element
@@ -406,6 +494,26 @@ class Builder:
         settings.append(uf)
         doc.core_properties.title = strip_markup(self.meta.get("title", ""))
         doc.core_properties.author = self.meta.get("author", "")
+
+    def _toc_styles(self, en_font: str, he_font: str, size: float, cs_size: float):
+        """Define "toc 1-3" up front; otherwise Word creates them with theme fonts
+        and the table of contents doesn't match the body text."""
+        from docx.oxml import parse_xml
+        styles = self.doc.styles.element
+        normal_id = self.doc.styles["Normal"].style_id
+        have = {st.get(qn("w:styleId")) for st in styles.findall(qn("w:style"))}
+        bidi = "<w:bidi/>" if self.rtl_doc else ""
+        for lvl in (1, 2, 3):
+            sid = f"TOC{lvl}"
+            if sid in have:
+                continue
+            styles.append(parse_xml(
+                f'<w:style xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+                f'w:type="paragraph" w:styleId="{sid}"><w:name w:val="toc {lvl}"/>'
+                f'<w:basedOn w:val="{normal_id}"/><w:next w:val="{normal_id}"/><w:uiPriority w:val="39"/>'
+                f'<w:unhideWhenUsed/><w:pPr>{bidi}<w:spacing w:after="0"/><w:ind w:start="{360 * (lvl - 1)}"/></w:pPr>'
+                f'<w:rPr><w:rFonts w:ascii="{en_font}" w:hAnsi="{en_font}" w:eastAsia="{en_font}" w:cs="{he_font}"/>'
+                f'<w:sz w:val="{int(size * 2)}"/><w:szCs w:val="{int(cs_size * 2)}"/></w:rPr></w:style>'))
 
     def _header(self):
         pn = self.p["page_numbers"]
@@ -665,13 +773,13 @@ class Builder:
     def toc(self):
         self.para(self.labels["toc"], align=CENTER, bold=True)
         par, _ = self.para("")
-        add_field(par, 'TOC \\o "1-3" \\h \\z \\u', self.labels.get("toc_placeholder", "Update field (F9)"), rtl=self.rtl_doc)
+        add_field(par, 'TOC \\o "1-3" \\h \\z \\u \\f', self.labels.get("toc_placeholder", "Update field (F9)"), rtl=self.rtl_doc)
         self.page_break()
 
     # ---- blocks -----------------------------------------------------------
     def is_label(self, names: list[str], text: str) -> bool:
         t = strip_markup(text).strip().rstrip(".:").strip()
-        return any(t == x or t.startswith(x + " ") or t.startswith(x + " ") for x in names)
+        return any(t == x or t.startswith((x + " ", x + "\u00a0", x + ":")) for x in names)
 
     def heading(self, level: int, text: str):
         self.flush_refs()
@@ -833,7 +941,12 @@ class Builder:
             print(f"warning: image not found: {img}", file=sys.stderr)
             self.para(f"[{alt or path}]")
             return
-        self.doc.add_picture(str(img), width=min(self.text_width, Cm(15)))
+        pic = self.doc.add_picture(str(img), width=min(self.text_width, Cm(15)))
+        # Tall images (screenshots of graphs) would overflow the page and leave the
+        # figure label and title alone on the previous page: cap the height.
+        max_h = Cm(16)
+        if pic.height > max_h:
+            pic.width, pic.height = int(pic.width * max_h / pic.height), max_h
         pic_par = self.doc.paragraphs[-1]
         set_bidi(pic_par, self.rtl_doc)
         pic_par.alignment = START
@@ -874,6 +987,11 @@ class Builder:
             self.toc()
         for b in blocks:
             kind = b[0]
+            # A heading or paragraph deleted in full disappears in the accepted / rejected
+            # version instead of leaving an empty line behind.
+            if kind in ("heading", "para") and self.changes in ("accept", "reject") \
+                    and rm.has_marks(b[-1]) and not strip_markup(rm.resolve(b[-1], self.changes)).strip():
+                continue
             if kind == "heading":
                 self.heading(b[1], b[2])
             elif kind == "para":
@@ -888,9 +1006,21 @@ class Builder:
                 self.image(b[1], b[2])
             elif kind == "pagebreak":
                 self.flush_runin(); self.page_break()
+            elif kind == "toc_entry":
+                self.toc_entry(b[1], b[2])
         self.flush_runin()
         self.flush_refs()
         self.finalize_review()
+        nobreak_hyphens(self.doc.element.body)
+
+    def toc_entry(self, level: int, text: str):
+        """A planned section: listed in the TOC (no page number), not printed in the body.
+        The entry rides on the last paragraph written, so it sits where the line appears."""
+        self.flush_runin()
+        self.flush_refs()
+        pars = self.doc.paragraphs
+        par = pars[-1] if pars else self.doc.add_paragraph()
+        add_toc_entry(par, level, strip_markup(text), rtl=self.rtl_doc)
 
 
 def references_one_per_line(body: str, labels: dict) -> str:

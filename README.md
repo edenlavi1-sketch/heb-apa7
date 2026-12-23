@@ -31,6 +31,14 @@ The other follows official APA 7. Switching takes one setting.
   Accept or reject each change in Word. `--changes color` gives the same content as fixed red/green markup
   with numbered badges, and `--changes accept` gives the clean corrected file.
   See `examples/review-en.md` and `SKILL.md` §4b.
+- **Writes from your sources and grades the result** (`SKILL.md` workflow D, `references/source-fidelity.md`):
+  - `scripts/extract_pdf.py` turns the articles into text with page markers and finds phrases and numbers, so each claim
+    can be checked against its source.
+  - A claim-by-claim checklist covers whose finding it is, hedges, scope, design and numbers. A weighted rubric and an
+    independent grader loop run until a target score.
+  - Planned chapters of a course outline go in the table of contents without page numbers (`<!-- toc 2: ... -->`).
+  - `scripts/check_render.py` reads the PDF Word exports and flags Hebrew bidi problems: citations broken across lines,
+    "מ-" split from its number, an empty TOC.
 
 ## Install
 
@@ -45,7 +53,8 @@ New-Item -ItemType SymbolicLink -Path "$env:USERPROFILE\.claude\skills\heb-apa7"
 
 **claude.ai:** zip the folder and upload it under *Settings → Capabilities → Skills*.
 
-Requirements: Python 3.9+ and `pip install python-docx`. Optional on Windows: Microsoft Word for
+Requirements: Python 3.9+ and `pip install python-docx`. For PDF sources and render checks:
+`pip install pymupdf`. Optional on Windows: Microsoft Word for
 `scripts/update_fields.ps1`, which refreshes the table of contents and exports a PDF.
 
 ## Use
@@ -54,6 +63,7 @@ Ask Claude in Hebrew or English, for example:
 - "כתוב לי מבוא לעבודה סמינריונית על עבריינות נוער לפי APA, הנה המקורות: ..."
 - "תבדוק את העבודה המצורפת לפי כללי APA ותחזיר קובץ Word מתוקן"
 - "Format these references in APA 7 and give me the in-text citations"
+- "כתוב תת-פרק על סמך ארבעת המאמרים המצורפים ותיאור המטלה, ודרג עד ציון 98"
 
 Or run the scripts directly:
 
@@ -64,6 +74,10 @@ python scripts/build_docx.py examples/sample-en.md -o paper-en.docx --profile ap
 python scripts/extract_docx.py my-paper.docx -o draft.md --format-report
 python scripts/build_docx.py examples/review-en.md                    # tracked changes + comments
 python scripts/build_docx.py examples/review-en.md --changes color    # red/green markup + badges
+python scripts/build_docx.py examples/subchapter-he.md                # sub-chapter + planned TOC outline
+python scripts/extract_pdf.py article.pdf --find "self-reliance"      # source text with page markers
+powershell -NoProfile -File scripts/update_fields.ps1 -Docx paper.docx -Pdf paper.pdf
+python scripts/check_render.py paper.pdf                              # bidi / layout check of Word's output
 ```
 
 ## Profiles
@@ -85,10 +99,13 @@ profiles/*.json|md            layout settings + rules per institution
 references/apa7-core.md       APA 7 style, numbers, statistics, tables, citations
 references/reference-templates.md   Hebrew + English templates per source type
 references/hebrew-style.md    academic Hebrew and bidi notes
+references/source-fidelity.md checking claims against sources; grading rubric and loop
 scripts/build_docx.py         Markdown → APA .docx (RTL/LTR), review modes
 scripts/review_markup.py      review marks (CriticMarkup), categories, scoring
 scripts/lint_apa.py           APA / citation checker
 scripts/extract_docx.py       .docx → draft + layout report
+scripts/extract_pdf.py        source PDFs → text with page markers, phrase finder
+scripts/check_render.py       bidi / layout check of the PDF Word exports
 scripts/update_fields.ps1     refresh TOC/page fields in Word (Windows)
 examples/                     sample drafts and their built .docx files
 ```

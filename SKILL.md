@@ -5,7 +5,7 @@ description: >
   and deliver them as a Word (.docx) file with correct indents, double spacing, headings, title page,
   table of contents and hanging-indent reference list. Default rules: Tel Aviv University School of
   Social Work APA 7 guide (switchable profiles). Use for any request to write or edit a seminar paper,
-  עבודה סמינריונית, מטלה, עבודה אקדמית, סקירת ספרות, הצעת מחקר, תקציר, or to format citations,
+  עבודה סמינריונית, מטלה, תת-פרק, עבודה אקדמית, סקירת ספרות, הצעת מחקר, תקציר, or to format citations,
   הפניות, ציטוט, רשימת מקורות, ביבליוגרפיה, APA, APA 7, "עשה לי APA", "תבדוק לי את המקורות",
   or to turn text into an APA Word document. Reviews return the paper as a Word file with layout fixed and
   every text change as a tracked change with a comment, colored by category, plus a score.
@@ -14,7 +14,7 @@ description: >
 # heb-apa7: APA 7 papers in Hebrew or English, delivered as Word
 
 Paths below are relative to this skill's folder. The scripts need Python 3.9+ and `python-docx`
-(`pip install python-docx`).
+(`pip install python-docx`); `extract_pdf.py` and `check_render.py` also need PyMuPDF (`pip install pymupdf`).
 
 ## 1. Choose the profile
 
@@ -32,7 +32,8 @@ institution, ask for its guide and create `profiles/<id>.json` + `.md` by copyin
 
 **Read before writing:** the active profile's `.md` (e.g. `profiles/tau-social-work.md`). Then, as needed,
 `references/reference-templates.md` (every reference you write), `references/apa7-core.md` (style, numbers,
-statistics, tables), and `references/hebrew-style.md` (Hebrew papers).
+statistics, tables), `references/hebrew-style.md` (Hebrew papers), and `references/source-fidelity.md`
+(writing from sources the user supplied, and the grading loop).
 
 ## 2. Language
 
@@ -54,7 +55,8 @@ David 12; English papers left-to-right with Times New Roman 12 (from the profile
 4. Build: `python scripts/build_docx.py draft.md -o paper.docx`.
 5. On Windows with Word: `powershell -NoProfile -File scripts/update_fields.ps1 -Docx paper.docx [-Pdf paper.pdf]`
    fills in the table of contents. Otherwise tell the user that Word will offer to update fields when the
-   file opens (or Ctrl+A, F9).
+   file opens (or Ctrl+A, F9). For Hebrew papers, run `python scripts/check_render.py paper.pdf` on the
+   exported PDF; it flags citations broken across lines and other bidi problems Word introduced.
 6. Hand over the `.docx` path, plus any `[חסר]` gaps and judgment calls.
 
 ### B. Check or fix an existing paper → return a **review file** (default)
@@ -92,6 +94,23 @@ source types), in the paper's language conventions, and
 give the matching in-text forms (parenthetical and narrative). Sort them as the profile says (TAU:
 Hebrew א–ת, then English A–Z). If useful, offer a `.docx` with just the reference list: a draft whose only
 section is `# רשימת מקורות` / `# References`, built with `--no-title-page --no-toc`.
+
+### D. Write a section or sub-chapter from the user's sources (with grading)
+Typical course assignment: one written sub-chapter from 3–5 attached articles, plus a title page, a table
+of contents that outlines the whole paper, and a reference list. Read `references/source-fidelity.md` first.
+
+1. Extract the sources: `python scripts/extract_pdf.py *.pdf -d <work>/sources/`. Read the assignment brief
+   (PDF, .docx or .odt) for the required structure, number of paragraphs, sources and their language.
+2. Write the draft (start from the user's own draft when there is one; keep their argument). Check every cited
+   sentence against the source text with the checklist in `references/source-fidelity.md`.
+3. Outline sections that aren't written go in the table of contents only, as planned entries, in the order
+   they appear (see §4): `<!-- toc 1: מבוא -->` before the first heading, `<!-- toc 2: ... -->` under it,
+   remaining chapters before `# רשימת מקורות`.
+4. Lint, build, `update_fields.ps1 -Pdf`, then `python scripts/check_render.py paper.pdf` (Hebrew bidi:
+   wrapped citations, split "מ-30", empty TOC).
+5. If the user asked for a score: run the grading loop in `references/source-fidelity.md` §4 with an
+   independent grader subagent, up to the round limit, rebuilding before every round.
+6. Hand over the `.docx` (and the score per round, if graded). List the `[חסר: ...]` placeholders the user still has to fill.
 
 ## 4. Draft syntax (input for the scripts)
 
@@ -131,9 +150,12 @@ Paragraph text with *italic* and **bold**. Blank line = new paragraph (first-lin
 
 ![Figure description](figure1.png)
 \pagebreak
+<!-- toc 2: פרק מתוכנן -->   ← TOC line without a page number for a section not written (levels 1–3);
+                                 put it where the section belongs in the outline
+<!-- any other comment -->     ← a note to yourself; not printed
 
 # תקציר        ← (optional) own page, no indent; "*מילות מפתח:* ..." line is indented
-# נספח א'      ← appendices start on a new page
+# נספח א'      ← appendices ("נספח", "נספח:", "Appendix") start on a new page
 
 # רשימת מקורות   ← new page; ONE ENTRY PER LINE; auto-sorted (Hebrew first) + hanging indent
 לאופר, ז. (1980). *ילדים במצוקה*. צ'ריקובר.
@@ -178,11 +200,16 @@ indented 1.27 cm · reference list on a new page, sorted, with a 1.27 cm hanging
 **Mixed Hebrew/English text:** in Hebrew paragraphs the builder puts English names, citations, statistics and
 URLs in their own left-to-right runs and keeps Hebrew text and punctuation right-to-left, so
 `(Ray & Ksir, 1987).` and `*t*(238) = 2.41, *p* = .017` display correctly in Word. English reference entries in a
-Hebrew paper are left-to-right paragraphs.
+Hebrew paper are left-to-right paragraphs. English spans of up to 80 characters (citations, names) get
+no-break spaces and hyphens, so a line wrap can't strand their parentheses, and "מ-30" / "ה-90" get a
+non-breaking hyphen. Don't type no-break spaces into the draft yourself. The table of contents uses
+styles in the body font.
 
 ## 6. Hard rules
 - Don't fabricate references or bibliographic details. Verify unfamiliar sources when you have web access,
   and say when you could not.
+- Don't attribute to a source what it doesn't say. When writing from supplied sources, check each claim
+  against the source text (`references/source-fidelity.md`): whose finding it is, hedges, scope, design.
 - Every in-text citation has a reference entry and vice versa (except personal communications).
 - Keep the user's content; edit form unless asked to rewrite.
 - The profile's rules win over the generic APA rules. Under `tau-social-work`, follow the guide as written,

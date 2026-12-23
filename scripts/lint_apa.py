@@ -24,7 +24,7 @@ from build_docx import (  # noqa: E402
 )
 
 HE_LETTERS = "א-ת"
-YEAR = r"(?:\d{4}(?:\s?[a-z]\b|\s?[א-ת]'?(?![א-ת]))?|n\.d\.|in press|בדפוס|ללא תאריך)"
+YEAR = r"(?:\d{4}(?:\s?[a-z]\b|\s?[א-ת]'?(?![א-ת]))?|n\.d\.|in press(?:-[a-z])?|בדפוס|ללא תאריך)"
 YEAR_RE = re.compile(YEAR)
 HE_PREFIXES = "ובלמשהכ"
 
@@ -257,10 +257,15 @@ def acronym(name: str) -> str:
 
 
 def lint(path: Path, profile_ref: str | None, lang: str | None):
-    raw = path.read_text(encoding="utf-8")
+    raw = path.read_text(encoding="utf-8").replace("\u00a0", " ")
     meta, body = split_front_matter(raw)
     body = rm.resolve(body, "accept")  # check the corrected text, not the review marks
     offset = raw[: len(raw) - len(body)].count("\n")
+    # <!-- toc 1: ... --> lines list planned sections; other comments are notes. Drop them,
+    # keeping the line count so line numbers still match the draft.
+    planned = [m.group(2).strip() for m in re.finditer(r"<!--\s*toc\s*([1-3])\s*:\s*(.+?)\s*-->", body, re.I)
+               if m.group(1) == "1"]
+    body = re.sub(r"<!--.*?-->", lambda m: "\n" * m.group(0).count("\n"), body, flags=re.S)
     profile = load_profile(profile_ref or meta.get("profile") or default_profile_id())
     lang = lang or meta.get("lang") or detect_lang(body)
     labels = profile["labels"][lang]
@@ -277,7 +282,7 @@ def lint(path: Path, profile_ref: str | None, lang: str | None):
         if prev and lvl > prev + 1:
             add(ln, "major", "HEADING_SKIP", f"heading jumps from level {prev} to {lvl}")
         prev = lvl
-    names = [h[2] for h in headings if h[1] == 1]
+    names = [h[2] for h in headings if h[1] == 1] + planned
     intro = {"he": "מבוא", "en": "Introduction"}[lang]
     if profile.get("introduction_heading"):
         for want in ({"he": ["מבוא", "סיכום"], "en": ["Introduction", "Conclusion"]}[lang]):
