@@ -132,8 +132,9 @@ named author: `הוא שוב ניצח. (2015). *הארץ*. URL`. Use `אנוני
 
 - Personal communications (interviews, emails, conversations): in-text only:
   `(ע. טברסקי, קומוניקציה אישית, 14 במאי 2010)` · `(T. J. Adeyemi, personal communication, September 3, 2014)`.
-- Secondary sources: list only the source you read: `(Seldin, 1993, as cited in Pounder, 2007)` ·
-  `(זלדין, 1993, כפי שצוטט אצל פאונדר, 2007)`.
+- Secondary sources (`apa7-student`): list only the source you read: `(Rabbitt, 1982, as cited in Lyon et al., 2014)` ·
+  `(רביט, 1982, כפי שצוטט אצל ליון ושות', 2014)`. Under `tau-social-work`, credit the source you read instead
+  (`נתונים ... שהביא קורטני (Courtenay, 2000)`); see the profile's special cases.
 
 ## Audiovisual, data and software (English templates; mirror them in Hebrew)
 

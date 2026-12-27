@@ -56,7 +56,11 @@ David 12; English papers left-to-right with Times New Roman 12 (from the profile
 5. On Windows with Word: `powershell -NoProfile -File scripts/update_fields.ps1 -Docx paper.docx [-Pdf paper.pdf]`
    fills in the table of contents. Otherwise tell the user that Word will offer to update fields when the
    file opens (or Ctrl+A, F9). For Hebrew papers, run `python scripts/check_render.py paper.pdf` on the
-   exported PDF; it flags citations broken across lines and other bidi problems Word introduced.
+   exported PDF; it flags citations broken across lines (`LTR-WRAP`), English spans displayed out of order
+   (`BIDI-ORDER`: `(2000 ,Courtenay)`, `(12 .Pereira, 2026, p)`) and other bidi problems Word introduced.
+   - Drive Word only through `update_fields.ps1` (it turns alerts off). It saves the file, so run it on a
+     copy, never on the user's original. If it doesn't return within a minute or two, Word is waiting on a
+     hidden dialog: stop the `WINWORD` process that has no window title and run it again.
 6. Hand over the `.docx` path, plus any `[חסר]` gaps and judgment calls.
 
 ### B. Check or fix an existing paper → return a **review file** (default)
@@ -64,8 +68,17 @@ Don't silently rewrite the paper. Return the paper rebuilt with correct layout, 
 for the user to accept or reject.
 
 1. `.docx`: `python scripts/extract_docx.py paper.docx -o draft.md --format-report`. This converts the paper
-   to a draft and reports layout problems: margins, fonts, spacing, indents, justification, hanging indent,
-   page numbers. Pasted text: save it as `draft.md` with front matter.
+   to a draft and reports layout problems: margins, fonts (including the Hebrew font Word actually falls back
+   to), spacing, indents, justification, hanging indent, page numbers, the running head's length, leftover
+   shading or highlight, and static table-of-contents entries that match no heading. The static TOC is kept
+   in the draft as an `<!-- original TOC: ... -->` note: turn its unwritten entries into planned
+   `<!-- toc N: ... -->` lines and make the written headings use the same wording as the TOC.
+   For a Hebrew paper, also export a PDF of a **copy** of the user's file (`update_fields.ps1 -Pdf`) and run
+   `check_render.py` on it, so citations their file already displays out of order are found now.
+   Pasted text: save it as `draft.md` with front matter.
+   **Never patch the user's `.docx` in place** (editing its runs or XML). Files from Google Docs split every
+   word into its own run with direction flags; an edited citation inherits broken bidi, and the file keeps its
+   wrong fonts, shading and running head. Always rebuild from the draft with `build_docx.py`.
 2. `python scripts/lint_apa.py draft.md` for citations, the reference list and statistics.
 3. Read the paper yourself as well. The linter misses wrong source-type templates, sentence case vs Title Case,
    missing elements, italics, and tense or voice. Verify reference details (authors, issue, pages, DOI) online
@@ -107,7 +120,8 @@ of contents that outlines the whole paper, and a reference list. Read `reference
    they appear (see §4): `<!-- toc 1: מבוא -->` before the first heading, `<!-- toc 2: ... -->` under it,
    remaining chapters before `# רשימת מקורות`.
 4. Lint, build, `update_fields.ps1 -Pdf`, then `python scripts/check_render.py paper.pdf` (Hebrew bidi:
-   wrapped citations, split "מ-30", empty TOC).
+   wrapped citations, out-of-order citations and statistics, split "מ-30", empty TOC). If the user's draft
+   came as a `.docx`, run workflow B step 1 on it first.
 5. If the user asked for a score: run the grading loop in `references/source-fidelity.md` §4 with an
    independent grader subagent, up to the round limit, rebuilding before every round.
 6. Hand over the `.docx` (and the score per round, if graded). List the `[חסר: ...]` placeholders the user still has to fill.
@@ -210,7 +224,9 @@ styles in the body font.
   and say when you could not.
 - Don't attribute to a source what it doesn't say. When writing from supplied sources, check each claim
   against the source text (`references/source-fidelity.md`): whose finding it is, hedges, scope, design.
-- Every in-text citation has a reference entry and vice versa (except personal communications).
+- Every in-text citation has a reference entry and vice versa (except personal communications). Under
+  `tau-social-work` this rules out `as cited in`: credit the source that was read
+  (`נתונים ... שהביא קורטני (Courtenay, 2000)`); see the profile's special cases.
 - Keep the user's content; edit form unless asked to rewrite.
 - The profile's rules win over the generic APA rules. Under `tau-social-work`, follow the guide as written,
   including where it differs from APA 7 (§3a of `profiles/tau-social-work.md`); where the guide contradicts

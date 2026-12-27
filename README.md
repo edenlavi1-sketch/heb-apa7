@@ -21,9 +21,12 @@ The other follows official APA 7. Switching takes one setting.
   - Matches in-text citations against the reference list.
   - Flags et al. / `ושות'` misuse, `&` vs `ו`, and quotations without page numbers.
   - Flags *p*-value and leading-zero mistakes.
-  - Checks reference forms against the active profile: TAU ("Retrieved from", thesis and conference formats as in the guide) or APA 7 (URL only, `[Unpublished master's thesis]`, en dashes, transliterated Hebrew titles in English papers), plus publisher city and `doi:` in both.
+  - Checks reference forms against the active profile: TAU ("Retrieved from", thesis and conference formats as in the guide, no issue number for continuously paginated or article-numbered journals, no `as cited in`) or APA 7 (URL only, `[Unpublished master's thesis]`, en dashes, transliterated Hebrew titles in English papers), plus publisher city and `doi:` in both.
+  - Hebrew: concessive-clause fragments ("אף ש..." with no main clause) and mixed spellings (לעיתים / לעתים).
 - **Reviews existing Word files** (`scripts/extract_docx.py --format-report`). It converts the file to a draft and
-  checks margins, fonts, spacing, indents, justification, hanging indents and page numbers.
+  checks margins, fonts (including the Hebrew font Word falls back to when none is set), spacing, indents,
+  justification, hanging indents, page numbers, the running head's length, leftover shading, and static
+  table-of-contents entries (Google Docs / Word content controls) that match no heading.
 - **Returns a review file instead of silently rewriting** (inspired by
   [saulmcphd/apa-style](https://github.com/saulmcphd/apa-style)). Layout is fixed directly. Every text change is a
   Word **tracked change**, with one color per category (citations, APA format, language, style, statistics,
@@ -38,6 +41,7 @@ The other follows official APA 7. Switching takes one setting.
     independent grader loop run until a target score.
   - Planned chapters of a course outline go in the table of contents without page numbers (`<!-- toc 2: ... -->`).
   - `scripts/check_render.py` reads the PDF Word exports and flags Hebrew bidi problems: citations broken across lines,
+    citations and statistics displayed out of order (`(2000 ,Courtenay)`, common in Google Docs exports),
     "מ-" split from its number, an empty TOC.
 
 ## Install

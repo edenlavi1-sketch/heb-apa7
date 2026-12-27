@@ -36,6 +36,7 @@ listed is the same in both.
 | Online sources | `Retrieved from URL` / `נדלה מתוך URL` | URL alone. `Retrieved Month Day, Year, from URL` only for changing content |
 | Author = publisher | `Author` / `המחבר` in place of the publisher | Publisher omitted |
 | Issue number | Only when each issue restarts the page numbering | Always, when it exists |
+| Secondary source (data a source reports from another study) | Credit the source read: `נתונים ... שהביא קורטני (Courtenay, 2000)`; no `as cited in` (every source named must be listed) | `(Rabbitt, 1982, as cited in Lyon et al., 2014)`; only Lyon et al. in the reference list (APA 7 §8.6) |
 | Page ranges | Hyphen `239-256` (en dash accepted) | En dash `239–256` |
 | Online article with no author | `Anonymous` / `אנונימי` | Title in the author position; `Anonymous` only if signed that way |
 | Thesis | `*Title* (Unpublished master's thesis). Institution, City, Country.` | `*Title* [Unpublished master's thesis]. Institution.` |

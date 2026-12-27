@@ -30,7 +30,7 @@ Machine-readable layout settings live in `tau-social-work.json` (used by `build_
 | Paragraphs | First line indented (guide: 5–7 spaces / TAB; builder: 1.27 cm). **No** space before or after paragraphs. |
 | Alignment | Hebrew: right. English: left. **Never** justified on both sides. |
 | Page numbers | Every page, including the title page (page 1). Hebrew: page number at the left of the header; English: right. |
-| Running head | Not required for student papers unless the lecturer asks. If used: short title (≤50 characters incl. spaces) + page number. |
+| Running head | Not required for student papers unless the lecturer asks. If used: short title (≤50 characters incl. spaces) + page number. A full title in the header of a user's file usually exceeds 50: remove it or shorten it. `extract_docx.py --format-report` and `lint_apa.py` check the length. |
 
 ### Heading levels (ראשי פרקים)
 
@@ -97,6 +97,7 @@ Centered elements, in this order (see `examples/sample-he.md`):
 | Electronic source with no date | `(אתר הכנסת, ללא תאריך)` · `(Knesset, n.d.)` (see [contradictions](#where-the-guide-contradicts-itself), row 4) |
 | DSM | First mention: the association, the full name of the edition and the year: `American Psychiatric Association (*Diagnostic and Statistical Manual of Mental Disorders*, 5th ed., 2013)`. Afterwards by edition: `DSM-5 (2013)`, `DSM-IV-TR (2000)`. |
 | Personal communication (in text only, never in the reference list) | `(ע. טברסקי, קומוניקציה אישית, 14 מאי, 2010)` · `(O. Reiss, personal communication, April 18, 2010)` |
+| Data a source reports from another study (secondary source) | The guide has no rule for it, and its basic principle is that every item presented in the paper appears in the reference list. So **credit the source you read** and say that it reports the data: `על פי נתוני משרד הבריאות האמריקאי שהביא קורטני (Courtenay, 2000), ...` · the author's own unpublished work: `לדבריו, בסקירה מקיפה שערך נמצא כי...`. Don't write `as cited in` / `כפי שצוטט אצל` (the original would be named but unlisted); `lint_apa.py` flags it (`TAU_SECONDARY_CITATION`). Official APA 7 (`apa7-student`) does use `as cited in`. |
 | Laws | `(חוק הבטחת הכנסה, 1980)` |
 | Court ruling | `(ירוס-חקק נ' היועמ"ש, 2005)` |
 | Attorney General notice | `(היועמ"ש, 2015)` |
@@ -150,7 +151,12 @@ Centered elements, in this order (see `examples/sample-he.md`):
 - Journal name in full, *italic*; English journal names in Title Case.
 - Volume *italic*, without "כרך"/"Vol."; pages without "עמ'"/"pp.".
 - **Issue number:** only when each issue of the volume starts its page numbering at 1 (guide p. 14):
-  `*Journal, 21*, 93-111` · `*חברה ורווחה, ל*(2), 239-256`. When unsure, keep the issue the user gave.
+  `*Journal, 21*, 93-111` · `*חברה ורווחה, ל*(2), 239-256`.
+  - Continuously paginated journals (most English journals: `50(10), 1385–1401`, `64(1), 80–93`): **no issue**.
+  - Journals with article numbers (`Article 136`, e-locators): **no issue**; each article, not each issue, starts at 1.
+  - Keep the issue only for journals whose issues each start at page 1 (common in Hebrew journals, as in the guide's
+    *חברה ורווחה* example). The guide's own `Addictive Behaviors, 35(9)` example breaks its rule (row 2 below).
+  - `lint_apa.py` flags every issue number in an English journal entry (`TAU_ISSUE_NUMBER`).
 - DOI at the end as `https://doi.org/...`, with no "DOI:" label and no period after it. With no DOI,
   the entry ends with the page numbers.
 - Page ranges with a hyphen, as in the guide (`239-256`); an en dash is accepted too.
@@ -219,7 +225,7 @@ matching `lint_apa.py` rule).
 | # | Conflict in the guide | What the skill does | Why |
 |---|---|---|---|
 | 1 | Org report example `ירושלים, ישראל: המחבר` and DSM `Washington, DC: Author`, but p. 16 says never give the publisher's city | `המחבר` / `Author` with no city | The stated rule (p. 16) |
-| 2 | "Don't write the issue number" (p. 14), but almost every example includes it | Issue only when each issue restarts the page numbering; otherwise keep what the user gave | The stated rule; the template says "(לעיתים גיליון)" |
+| 2 | "Don't write the issue number" (p. 14), but almost every example includes it | Issue only when each issue restarts the page numbering; continuously paginated and article-numbered journals get none | The stated rule; the template says "(לעיתים גיליון)". Keeping the user's issue numbers cost points with a grader applying the stated rule |
 | 3 | "Article with no author: write Anonymous" (p. 14) vs "no known author: the title goes first" (p. 12) | Articles (including online articles): `Anonymous` / `אנונימי`. Other works: the title | Both rules kept, each for the case it names |
 | 4 | No-date online source: "give the year it was retrieved" in text (p. 17), but the reference examples use `(n.d.)` | `ללא תאריך` / `n.d.` in both places, so the citation matches the entry | Two examples and the abbreviations appendix use n.d. |
 | 5 | Same-year letters "in the order the works appear in the paper" (p. 11) vs "alphabetical by title" (p. 13) | By title, the same letters in text and list | The reference-list rule; the letters must match |

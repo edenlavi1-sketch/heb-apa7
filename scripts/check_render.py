@@ -18,6 +18,11 @@ Flags printed beside a line:
     LTR-WRAP     an English span (citation, name) breaks across two lines of a Hebrew
                  paragraph, so its parentheses may land beside the wrong words
     SPLIT-PREFIX a line ends with a Hebrew prefix and hyphen ("מ-") or starts with one
+    BIDI-ORDER   an English span inside a Hebrew line is displayed out of order: the year
+                 before the author ("(2000 ,Courtenay)"), a detached period or comma
+                 ("(12 .Pereira, 2026, p)", "r( = . 27"), or a parenthesis glued to the wrong
+                 side. Typical of files from Google Docs or hand-edited runs where the
+                 citation's punctuation sits in a right-to-left run.
     EMPTY-TOC    a "TOC" placeholder line: the fields were not updated
 
 Requires PyMuPDF (pip install pymupdf).
@@ -55,9 +60,49 @@ def visual_lines(page, tol: float = 3.0):
     return out
 
 
+YEAR_TOKEN = re.compile(r"\b(?:1[89]|20)\d\d\b")
+CAP_WORD = re.compile(r"[A-Z][a-z]")
+# a period or comma standing alone inside a span; not ";" (it separates sources and stands alone at the
+# Hebrew/English boundary of a mixed parenthesis, which is displayed correctly)
+LONE_PUNCT = re.compile(r"[.,]+")
+GLUED_PAREN = re.compile(r"[A-Za-z0-9.]\($|^\)[A-Za-z0-9]")
+
+
+def bidi_order_problem(toks: list[str]) -> str | None:
+    """In a Hebrew line, words come in visual order, right to left. A correctly displayed
+    left-to-right span therefore appears reversed; reversing each run of non-Hebrew words gives
+    its logical text back. If that text still looks scrambled, Word displayed it out of order."""
+    runs, cur = [], []
+    for t in toks:
+        if HEB.search(t):
+            if cur:
+                runs.append(cur); cur = []
+        else:
+            cur.append(t)
+    if cur:
+        runs.append(cur)
+    for run in runs:
+        if not any(LAT.search(t) for t in run):
+            continue
+        logical = [t for t in reversed(run) if t not in ("(", ")")]
+        for t in logical:
+            if GLUED_PAREN.search(t):
+                return f"parenthesis on the wrong side: {' '.join(logical)}"
+        for k, t in enumerate(logical):
+            if LONE_PUNCT.fullmatch(t) and 0 < k < len(logical) - 1:
+                return f"detached punctuation: {' '.join(logical)}"
+        first_name = next((k for k, t in enumerate(logical) if CAP_WORD.search(t)), None)
+        first_year = next((k for k, t in enumerate(logical) if YEAR_TOKEN.search(t)), None)
+        if first_name is not None and first_year is not None and first_year < first_name:
+            return f"year before author: {' '.join(logical)}"
+    return None
+
+
 def flags(line, nxt) -> list[str]:
     blk, rtl, toks = line
     f = []
+    if rtl and bidi_order_problem(toks):
+        f.append("BIDI-ORDER")
     if toks and (re.fullmatch(r"[\u05d0-\u05ea]-", toks[-1]) or re.fullmatch(r"[\u05d0-\u05ea]-", toks[0])):
         f.append("SPLIT-PREFIX")
     # an English span (citation, name) broken over two lines of a Hebrew paragraph

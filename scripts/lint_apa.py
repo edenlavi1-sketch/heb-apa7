@@ -202,6 +202,29 @@ def body_rules(lang: str, cit: dict):
     return rules
 
 
+# Spelling variants that must not be mixed in one paper (both are accepted, consistency is not optional).
+HE_SPELLING_PAIRS = [("לעיתים", "לעתים"), ("היעדר", "העדר"), ("אמיתי", "אמתי"), ("תכנית", "תוכנית")]
+CONCESSIVE_START = re.compile(r"^[\"'„“]?(?:אף על פי ש|אף ש|על אף ש|למרות ש|הגם ש)")
+
+
+def he_document_rules(body_lines, add):
+    """Hebrew checks that need the whole paper or whole sentences."""
+    text_by_line = [(ln, strip_markup(t)) for ln, t in body_lines]
+    for a, b in HE_SPELLING_PAIRS:
+        rx = {w: re.compile(r"(?<![" + HE_LETTERS + r"])[" + HE_PREFIXES + r"]{0,2}" + w) for w in (a, b)}
+        hits = {w: [ln for ln, t in text_by_line if rx[w].search(t)] for w in (a, b)}
+        if hits[a] and hits[b]:
+            minority = a if len(hits[a]) < len(hits[b]) else b
+            add(hits[minority][0], "minor", "HE_SPELLING_MIX",
+                f"both \"{a}\" and \"{b}\" appear in the paper; pick one spelling and keep it")
+    for ln, t in text_by_line:
+        for sent in re.split(r"(?<=[.!?])\s+(?=\S)", t):
+            s = sent.strip()
+            if CONCESSIVE_START.match(s) and "," not in s and len(s.split()) > 4:
+                add(ln, "minor", "HE_FRAGMENT",
+                    f"a sentence that opens with a concessive clause (אף ש / למרות ש) needs a main clause after a comma  →  “{s[:60]}”")
+
+
 def ref_rules(cit: dict, lang: str):
     """Reference-list rules. Where the TAU guide and APA 7 disagree, the profile's
     `citation.style` ("tau-guide" or "apa7") decides which form is flagged."""
@@ -217,6 +240,11 @@ def ref_rules(cit: dict, lang: str):
     ]
     if tau:
         rules += [
+            ("TAU_ISSUE_NUMBER", "minor",
+             re.compile(r"^[^\u0590-\u05ff]*\*[^*]+,\s*\d+\*\s*\(\d+[^)]*\)"),
+             "TAU guide p. 14: no issue number unless each issue of the volume restarts its page numbering at 1. "
+             "Continuously paginated journals (e.g. 50(10), 1385–1401) and journals with article numbers "
+             "(Article 136): drop the issue: *Journal, 50*, 1385-1401"),
             ("TAU_THESIS_FORMAT", "major",
              re.compile(r"\[(?:Unpublished )?(?:master'?s thesis|doctoral dissertation)|\[עבודת (?:תזה|דוקטורט|גמר)", re.I),
              "TAU guide: *Title* (Unpublished master's thesis). Institution, City, Country. · *כותרת* (עבודת תזה שלא פורסמה). מוסד, עיר, ישראל."),
@@ -295,8 +323,23 @@ def lint(path: Path, profile_ref: str | None, lang: str | None):
     if not refs:
         add(1, "major", "NO_REFERENCES", f"no reference section found (expected a level-1 heading: {', '.join(labels['references'])})")
 
+    rh = str(meta.get("running_head", "") or "").strip()
+    rh_max = profile.get("running_head", {}).get("max_chars")
+    if rh and rh_max and len(rh) > rh_max:
+        add(1, "major", "RUNNING_HEAD_LENGTH", f"running head has {len(rh)} characters; the profile allows {rh_max}")
+
     # --- body text --------------------------------------------------------------
     rules = body_rules(lang, cit)
+    if lang == "he":
+        he_document_rules(body_lines, add)
+    if cit.get("style") == "tau-guide":
+        for ln, text in body_lines:
+            for m in CITED_IN.finditer(text):
+                add(ln, "major", "TAU_SECONDARY_CITATION",
+                    "TAU guide: every source named in the text must appear in the reference list, so a secondary "
+                    "citation leaves the original unlisted. Credit the source you read and say it reports the data: "
+                    "\"על פי נתוני ... שהביא קורטני (Courtenay, 2000)\" · \"לדבריו, בסקירה שערך...\" "
+                    "(see references/source-fidelity.md)")
     for ln, text in body_lines:
         plain = text
         for rule, sev, rx, msg in rules:

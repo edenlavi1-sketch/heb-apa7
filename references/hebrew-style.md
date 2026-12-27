@@ -27,6 +27,13 @@ but **ignore its citation and layout rules** (footnotes, 1.5 spacing, justified 
 | ע"י / ע"פ in running text | על ידי / על פי |
 | כמו כן, (at the start of every paragraph) | vary the connective: נוסף על כך, יתרה מזו, לעומת זאת |
 | ביחס ל- (for "about") | בנוגע ל- / על |
+| A sentence that is only a concessive clause: "אף שלדבריו קשרים אלה משולבים..." | Add the main clause, or rephrase: "עם זאת, הוא סייג כי קשרים אלה..." (`lint_apa.py`: `HE_FRAGMENT`) |
+| תיאורו **של** הנסיגה (the withdrawal's description) | תיאורו **את** הנסיגה (his description of the withdrawal): a verbal noun with a possessive suffix takes `את` |
+| A comma between subject and predicate: "תיאורו ... כתגובה גברית למצוקה, מטרים את..." | No comma: "תיאורו ... כתגובה גברית לדיכאון מטרים את..." |
+| A preposition given once for a list: "קשורים לתמותה, דיכאון, חרדה ולפגיעה" | Repeat it on every item: "לתמותה, לדיכאון, לחרדה ולפגיעה" · "בנסיגה, בשימוש לרעה, בהידרדרות" |
+| Two spellings of one word in a paper: לעיתים / לעתים, היעדר / העדר | Pick one and keep it (`HE_SPELLING_MIX`) |
+| The same attribution four times in a paragraph ("לדבריו", "לפי פריירה") | Vary it by what the author does: ציין, הוסיף, סייג, תיאר, בהמלצותיו, בניתוחו. Don't vary it into a causal connective ("שכן") the source doesn't have |
+| A clause that splits two numbers: "78 מדגמים, רובם מארצות הברית, ו-19,453 משתתפים" | Keep the numbers together: "19,453 משתתפים ב-78 מדגמים, רובם מארצות הברית" |
 
 ## Punctuation and typography
 - No space **before** `, . ; : ? !`, and one space after.
@@ -42,6 +49,10 @@ but **ignore its citation and layout rules** (footnotes, 1.5 spacing, justified 
 - Keep each English unit whole: a full citation `(Ray & Ksir, 1987)`, a statistic `*t*(238) = 2.41, *p* = .017`,
   a URL. `build_docx.py` puts each such span in its own left-to-right run so Word displays it correctly.
 - Don't type Unicode direction marks by hand; the builder doesn't need them.
+- Files exported from **Google Docs** (and runs patched by hand) often keep a citation's comma, year, page and
+  closing parenthesis in a right-to-left run: Word then shows `(2000 ,Courtenay)`, `(12 .Pereira, 2026, p)` or
+  `(27. = r`. Copying the neighbouring run's direction flags when editing such a file repeats the bug.
+  `check_render.py` flags these lines as `BIDI-ORDER`; rebuild the paper with `build_docx.py` to fix them.
 - When several sources share one parenthesis, list the Hebrew sources first and the English last, so the closing
   parenthesis comes after left-to-right text and doesn't jump.
 

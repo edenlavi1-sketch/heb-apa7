@@ -75,7 +75,7 @@ top of the first body page. Use headings in order, without skipping levels.
   `(Parnell, Foster, et al., 2018; Parnell, Klein, et al., 2018)`.
 - Quotations: always give a page (`p. 15`, `pp. 124–125`) or paragraph number (`para. 3`). Hebrew: `עמ' 15`, `פסקה 3`.
 - "see" / "see also" / "e.g.": `(see, e.g., Bloom et al., 1956)` · `(ראו למשל ...)`.
-- Secondary source: `(Seldin, 1993, as cited in Pounder, 2007)`; only Pounder goes in the reference list.
+- Secondary source (APA 7 §8.6): `(Rabbitt, 1982, as cited in Lyon et al., 2014)`; only Lyon et al. goes in the reference list. Use it sparingly, when the original can't be read. Under `tau-social-work` don't use it: see the profile's special cases.
 - Within one paragraph, a repeated narrative citation may omit the year; parenthetical citations always include it.
 
 ## Reference-list mechanics

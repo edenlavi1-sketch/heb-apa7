@@ -53,13 +53,13 @@ date: פברואר, 2026
 לאופר, ז. (1980). *ילדים במצוקה*. צ'ריקובר.
 זיסמן-אילני, י. ורועה, ד. (2010). אימהוּת, זוגיות, אינטימיות ומיניות בקרב נשים המתמודדות עם מחלת נפש קשה: השתמעויות לפרקטיקה ולמחקר. *חברה ורווחה, ל*(2), 239–256.
 Ray, O., & Ksir, C. (1987). *Drugs, society, and human behavior* (4th ed.). Mosby.
-Danielsson, A. K., Wennberg, P., Tengström, A., & Romelsjö, A. (2010). Adolescent alcohol use trajectories: Predictors and subsequent problems. *Addictive Behaviors, 35*(9), 848–852. https://doi.org/10.1016/j.addbeh.2010.05.001
+Danielsson, A. K., Wennberg, P., Tengström, A., & Romelsjö, A. (2010). Adolescent alcohol use trajectories: Predictors and subsequent problems. *Addictive Behaviors, 35*, 848–852. https://doi.org/10.1016/j.addbeh.2010.05.001
 לוין, ל. (1995). *עבריינות נוער בישראל*. רמות.
 לוין, ל. (1997). *נוער בסיכון: מדיניות ופרקטיקה*. רמות.
 כהן, א., לוי, ב. ומזרחי, ג. (1995). התפתחות הטיפול הדינמי במסגרות חינוכיות. *מגמות, לח*(1), 12–30.
-Adler, I., & Kandel, D. B. (1982). A cross-cultural comparison of sociopsychological factors in alcohol use among adolescents in Israel, France, and the United States. *Journal of Youth and Adolescence, 11*(2), 89–113. https://doi.org/10.1007/BF01834706
-Kandel, D. B., Kessler, R. C., & Margulies, R. Z. (1978). Antecedents of adolescent initiation into stages of drug use: A developmental analysis. *Journal of Youth and Adolescence, 7*(1), 13–40. https://doi.org/10.1007/BF01538684
-Spanier, G. B. (1976). Measuring dyadic adjustment: New scales for assessing the quality of marriage and similar dyads. *Journal of Marriage and the Family, 38*(1), 15–28. https://doi.org/10.2307/350547
+Adler, I., & Kandel, D. B. (1982). A cross-cultural comparison of sociopsychological factors in alcohol use among adolescents in Israel, France, and the United States. *Journal of Youth and Adolescence, 11*, 89–113. https://doi.org/10.1007/BF01834706
+Kandel, D. B., Kessler, R. C., & Margulies, R. Z. (1978). Antecedents of adolescent initiation into stages of drug use: A developmental analysis. *Journal of Youth and Adolescence, 7*, 13–40. https://doi.org/10.1007/BF01538684
+Spanier, G. B. (1976). Measuring dyadic adjustment: New scales for assessing the quality of marriage and similar dyads. *Journal of Marriage and the Family, 38*, 15–28. https://doi.org/10.2307/350547
 ברנע, י. (1975). *הסתגלות בני נוער*. עם עובד.
 גרין, מ. (1980). *נוער ומשפחה*. ספריית פועלים.
 טייכמן, מ. ורייטר, ר. (1974). דפוסי שימוש בסמים בקרב תלמידים. *מגמות, כ*(3), 201–215.
